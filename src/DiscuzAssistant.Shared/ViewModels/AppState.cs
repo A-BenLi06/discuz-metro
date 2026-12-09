@@ -14,7 +14,9 @@ namespace DiscuzAssistant.ViewModels
     /// </summary>
     public static class AppState
     {
-        private static readonly List<ForumSite> Sites = new List<ForumSite>();
+        private static readonly System.Threading.SemaphoreSlim Changes = new System.Threading.SemaphoreSlim(1, 1);
+        private static IEnumerable<ForumSite> Sites { get { return Sessions.Select(s => s.Site); } }
+        private static Task _initializing;
 
         public static ObservableCollection<ForumSession> Sessions { get; private set; }
 
@@ -32,25 +34,18 @@ namespace DiscuzAssistant.ViewModels
             Overview = new OverviewViewModel();
         }
 
-        public static async Task InitializeAsync()
+        public static Task InitializeAsync()
         {
-            if (Ready)
-            {
-                return;
-            }
-            Ready = true;
+            if (_initializing == null || _initializing.IsFaulted) _initializing = LoadSitesAsync();
+            return _initializing;
+        }
 
-            var sites = await ForumStore.LoadAsync();
-            foreach (var s in sites)
-            {
-                if (s.Id == null)
-                {
-                    s.Id = ForumStore.NormalizeUrl(s.BaseUrl) ?? s.BaseUrl;
-                }
-                Sites.Add(s);
-                Sessions.Add(new ForumSession(s));
-            }
+        private static async Task LoadSitesAsync()
+        {
+            var loaded = (await ForumStore.LoadAsync()).Select(s => new ForumSession(s)).ToList();
+            foreach (var session in loaded) Sessions.Add(session);
             Overview.Sessions = Sessions;
+            Ready = true;
         }
 
         public static ForumSession Find(string host)
@@ -61,112 +56,89 @@ namespace DiscuzAssistant.ViewModels
         /// <summary>
         /// 校验并添加一个论坛（用 forumindex 接口验证确实是可用 Discuz! 站点）。
         /// </summary>
-        public static async Task<ForumSession> AddSiteAsync(string url, string name)
+        public static async Task<ForumSession> AddSiteAsync(string url, string name, ForumEngine engine)
         {
             var normalized = ForumStore.NormalizeUrl(url);
             if (normalized == null)
             {
                 throw new DiscuzApiException("网址无效，请输入论坛首页地址，例如 bbs.pcbeta.com");
             }
-            if (Sites.Any(x => string.Equals(x.Id, normalized, StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new DiscuzApiException("这个论坛已经在列表里了。");
-            }
-
-            string host;
-            try
-            {
-                host = new Uri(normalized).Host;
-            }
-            catch
-            {
-                throw new DiscuzApiException("网址无效。");
-            }
-
             var site = new ForumSite
             {
                 Id = normalized,
+                Engine = engine,
                 BaseUrl = normalized,
-                Name = string.IsNullOrWhiteSpace(name) ? host : name.Trim(),
-                ColorIndex = Sites.Count % AppPalette.Colors.Length,
+                Name = string.IsNullOrWhiteSpace(name) ? new Uri(normalized).Host : name.Trim(),
+                ColorIndex = Sessions.Count % AppPalette.Colors.Length,
                 AddedAt = DateTime.Now
             };
 
             // 先验证接口可用（同时预热缓存）
             var session = new ForumSession(site);
-            var boards = await session.Api.GetForumIndexAsync();
-            if (boards.Count == 0)
+            try
+            {
+                await session.LoadAsync(true);
+                if (session.Status != null) throw new DiscuzApiException(session.Status);
+                await ChangeSitesAsync(async () =>
+                {
+                    if (Sites.Any(s => s.Id == normalized)) throw new DiscuzApiException(Strings.Get("DuplicateSite"));
+                    await ForumStore.SaveAsync(Sites.Concat(new[] { site }));
+                    Sessions.Add(session);
+                });
+                return session;
+            }
+            catch
             {
                 session.Dispose();
-                throw new DiscuzApiException("未能读取该论坛的板块，可能未开启 Discuz! 手机接口。");
+                throw;
             }
-
-            Sites.Add(site);
-            Sessions.Add(session);
-            Overview.Sessions = Sessions;
-            await ForumStore.SaveAsync(Sites);
-            return session;
         }
 
-        public static async Task RemoveSiteAsync(string host)
+        private static async Task ChangeSitesAsync(Func<Task> change)
         {
-            var session = Find(host);
-            if (session == null)
-            {
-                return;
-            }
-            Sites.RemoveAll(x => x.Host == host);
-            Sessions.Remove(session);
-            Overview.Sessions = Sessions;
-
-            session.Dispose();
-            await SiteCache.ClearAsync(host);
-            CookieVault.Clear(host);
-            SiteStateStore.Clear(host);
-            await ForumStore.SaveAsync(Sites);
+            await Changes.WaitAsync();
+            try { await change(); SectionsDirty = true; }
+            finally { Changes.Release(); }
         }
 
-        public static async Task MoveAsync(string host, int delta)
+        public static Task RemoveSiteAsync(string key)
         {
-            var idx = Sites.FindIndex(x => x.Host == host);
-            var target = idx + delta;
-            if (idx < 0 || target < 0 || target >= Sites.Count)
+            return ChangeSitesAsync(async () =>
             {
-                return;
-            }
-            var site = Sites[idx];
-            Sites.RemoveAt(idx);
-            Sites.Insert(target, site);
-
-            // 同步会话集合顺序
-            var s = Sessions.First(x => x.Host == host);
-            var oldIdx = Sessions.IndexOf(s);
-            Sessions.RemoveAt(oldIdx);
-            Sessions.Insert(target, s);
-            Overview.Sessions = Sessions;
-
-            await ForumStore.SaveAsync(Sites);
+                var session = Find(key);
+                if (session == null) return;
+                await ForumStore.SaveAsync(Sites.Where(site => site != session.Site));
+                Sessions.Remove(session);
+                await session.RemoveLocalDataAsync();
+            });
         }
 
-        public static async Task RenameAsync(string host, string newName)
+        public static Task MoveAsync(string key, int delta)
         {
-            var site = Sites.FirstOrDefault(x => x.Host == host);
-            if (site == null || string.IsNullOrWhiteSpace(newName))
+            return ChangeSitesAsync(async () =>
             {
-                return;
-            }
-            site.Name = newName.Trim();
-            var session = Find(host);
-            if (session != null)
-            {
-                session.Site.Name = site.Name;
-            }
-            await ForumStore.SaveAsync(Sites);
+                var session = Find(key);
+                int from = Sessions.IndexOf(session), to = from + delta;
+                if (from < 0 || to < 0 || to >= Sessions.Count) return;
+                var ordered = Sites.ToList();
+                ordered.RemoveAt(from);
+                ordered.Insert(to, session.Site);
+                await ForumStore.SaveAsync(ordered);
+                Sessions.Move(from, to);
+            });
         }
 
-        public static Task SaveAsync()
+        public static Task RenameAsync(string key, string name)
         {
-            return ForumStore.SaveAsync(Sites);
+            return ChangeSitesAsync(async () =>
+            {
+                var session = Find(key);
+                if (session == null || string.IsNullOrWhiteSpace(name)) return;
+                var previous = session.Site.Name;
+                session.Site.Name = name.Trim();
+                try { await ForumStore.SaveAsync(Sites); }
+                catch { session.Site.Name = previous; throw; }
+            });
         }
     }
 

@@ -19,6 +19,13 @@ namespace DiscuzAssistant.Services
             get { return ApplicationData.Current.LocalFolder; }
         }
 
+        public static async Task ReplaceTextAsync(string name, string content)
+        {
+            var temp = await Folder.CreateFileAsync(name + ".tmp", CreationCollisionOption.GenerateUniqueName);
+            await FileIO.WriteTextAsync(temp, content);
+            await temp.RenameAsync(name, NameCollisionOption.ReplaceExisting);
+        }
+
         public static async Task<bool> WriteTextAsync(string fileName, string content)
         {
             try

@@ -113,6 +113,8 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             Nav.Go(typeof(DiscuzAssistant.Pages.AddForumPage));
         }
 
+        private void OnLibrary(object sender, RoutedEventArgs e) { Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage)); }
+
         private void OnManage(object sender, RoutedEventArgs e)
         {
             Nav.Go(typeof(DiscuzAssistant.Pages.ManageForumsPage));

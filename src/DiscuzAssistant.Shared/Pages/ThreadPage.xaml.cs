@@ -1,5 +1,7 @@
 using System;
 using System.Threading.Tasks;
+using System.Linq;
+using System.Text.RegularExpressions;
 using DiscuzAssistant.Helpers;
 using Windows.UI;
 using DiscuzAssistant.Models;
@@ -15,7 +17,7 @@ using Windows.UI.Xaml.Navigation;
 namespace DiscuzAssistant.Pages
 {
     /// <summary>
-    /// 帖子详情：接口取 JSON → 本地渲染成 Metro 排版的 HTML（WebView），支持回复与翻页。
+    /// 帖子详情与原生富文本楼层。
     /// </summary>
     public sealed partial class ThreadPage : Page
     {
@@ -28,7 +30,7 @@ namespace DiscuzAssistant.Pages
         {
             InitializeComponent();
             PageLayout.Initialize(this);
-            WebView.DefaultBackgroundColor = Color.FromArgb(255, 0x1D, 0x1D, 0x1D);
+            BookmarkButton.Content = Strings.Get("AddBookmark");
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -53,6 +55,7 @@ namespace DiscuzAssistant.Pages
 
         private async Task LoadAsync(int page)
         {
+            if (Busy.IsActive) return;
             Busy.IsActive = true;
             try
             {
@@ -60,8 +63,11 @@ namespace DiscuzAssistant.Pages
                 _detail = detail;
                 _page = page;
 
-                var html = HtmlComposer.ComposeThread(detail, _session.Site.BaseUrl);
-                WebView.NavigateToString(html);
+                Posts.ItemsSource = detail.Posts;
+                if (detail.Posts.Count > 0) Posts.ScrollIntoView(detail.Posts[0]);
+                var saved = (await BookmarkStore.ListAsync()).Any(b => b.Host == _session.Site.Id && b.Tid == _args.Tid);
+                BookmarkButton.Content = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
+                BookmarkButton.IsEnabled = true;
 
                 if (!string.IsNullOrEmpty(detail.Subject))
                 {
@@ -72,7 +78,8 @@ namespace DiscuzAssistant.Pages
             }
             catch (Exception ex)
             {
-                ErrorBar.Show("加载失败：" + ex.Message);
+                SubText.Text = ex.Message;
+                ErrorBar.Show(ex.Message);
             }
             finally
             {
@@ -83,7 +90,7 @@ namespace DiscuzAssistant.Pages
 
         private void UpdateBar()
         {
-            ReplyButton.IsEnabled = true;
+            ReplyButton.IsEnabled = _detail != null;
             LoginButton.Visibility = _session.LoggedIn ? Visibility.Collapsed : Visibility.Visible;
             PrevButton.IsEnabled = _detail != null && _page > 1;
             NextButton.IsEnabled = _detail != null && _page < _detail.PageCount;
@@ -94,68 +101,72 @@ namespace DiscuzAssistant.Pages
             Nav.Go(typeof(LoginPage), new SiteNavArgs { Host = _session.Host });
         }
 
-        private async void OnScriptNotify(object sender, NotifyEventArgs e)
+        private void OnBodyLoaded(object sender, RoutedEventArgs e)
         {
-            var value = e.Value;
-            if (string.IsNullOrEmpty(value) || !value.StartsWith("link:", StringComparison.Ordinal))
-            {
-                return;
-            }
-            var urlText = value.Substring(5);
-            Uri uri;
-            if (!Uri.TryCreate(urlText, UriKind.Absolute, out uri))
-            {
-                return;
-            }
+            var body = (RichTextBlock)sender;
+            RenderBody(body, body.DataContext as PostItem);
+        }
 
-            // 站外链接交给系统浏览器
-            if (!string.Equals(uri.Host, _session.Api.Host, StringComparison.OrdinalIgnoreCase))
-            {
-                await Launcher.LaunchUriAsync(uri);
-                return;
-            }
+        private void OnBodyChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+        {
+            RenderBody((RichTextBlock)sender, args.NewValue as PostItem);
+        }
 
-            // 站内链接：解析 tid / fid，路由到应用内页面
-            string tid = null;
-            string fid = null;
-            string subject = null;
+        private void RenderBody(RichTextBlock body, PostItem post)
+        {
+            if (_session == null || post == null || ReferenceEquals(body.Tag, post)) return;
+            body.Tag = post;
+            PostBody.Render(body, post.Html, new Uri(_session.Site.BaseUrl + "/"), OpenLink);
+        }
+
+        private async void OpenLink(Uri uri)
+        {
             try
             {
-                var query = uri.Query.Length > 0 ? uri.Query.Substring(1) : "";
-                var q = new WwwFormUrlDecoder(query);
-                foreach (var pair in q)
+                var root = new Uri(_session.Site.BaseUrl + "/");
+                if (root.IsBaseOf(uri))
                 {
-                    if (pair.Name == "tid")
+                    var path = root.MakeRelativeUri(uri).ToString().Split('?')[0];
+                    var topic = _session.Site.Engine == ForumEngine.Discourse
+                        ? Regex.Match(path, @"^t/(?:[^/\d][^/]*/)?(\d+)(?:/|$)")
+                        : Regex.Match(path, @"^thread-(\d+)-");
+                    string tid = topic.Success ? topic.Groups[1].Value : null;
+                    string fid = null;
+                    if (_session.Site.Engine == ForumEngine.Discuz && path == "forum.php" && uri.Query.Length > 1)
                     {
-                        tid = pair.Value;
+                        foreach (var pair in new WwwFormUrlDecoder(uri.Query.Substring(1)))
+                        {
+                            if (pair.Name == "tid") tid = pair.Value;
+                            if (pair.Name == "fid") fid = pair.Value;
+                        }
                     }
-                    else if (pair.Name == "fid")
+                    if (tid != null)
                     {
-                        fid = pair.Value;
+                        Nav.Go(typeof(ThreadPage), new ThreadNavArgs { Host = _session.Host, Tid = tid });
+                        return;
                     }
-                    else if (pair.Name == "subject")
+                    if (fid != null)
                     {
-                        subject = pair.Value;
+                        Nav.Go(typeof(ThreadsPage), new BoardNavArgs { Host = _session.Host, Fid = fid });
+                        return;
                     }
                 }
-            }
-            catch
-            {
-            }
-
-            var path = uri.AbsolutePath.ToLowerInvariant();
-            if (!string.IsNullOrEmpty(tid) && (path.Contains("thread") || path.Contains("viewthread")))
-            {
-                Nav.Go(typeof(ThreadPage), new ThreadNavArgs { Host = _session.Host, Tid = tid, Subject = subject });
-            }
-            else if (!string.IsNullOrEmpty(fid))
-            {
-                Nav.Go(typeof(ThreadsPage), new BoardNavArgs { Host = _session.Host, Fid = fid, Name = "板块" });
-            }
-            else
-            {
                 await Launcher.LaunchUriAsync(uri);
             }
+            catch (Exception ex) { ErrorBar.Show(ex.Message); }
+        }
+
+        private async void OnBookmark(object sender, RoutedEventArgs e)
+        {
+            if (_detail == null || !BookmarkButton.IsEnabled) return;
+            BookmarkButton.IsEnabled = false;
+            try
+            {
+                var saved = await BookmarkStore.ToggleAsync(_session.Site.Id, _args.Tid, TitleText.Text);
+                BookmarkButton.Content = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
+            }
+            catch (Exception ex) { ErrorBar.Show(ex.Message); }
+            finally { BookmarkButton.IsEnabled = true; }
         }
 
         private void OnPrevPage(object sender, RoutedEventArgs e)
@@ -202,6 +213,7 @@ namespace DiscuzAssistant.Pages
 
         private async void OnSendReply(object sender, RoutedEventArgs e)
         {
+            if (SendBusy.IsActive) return;
             var message = ReplyBox.Text;
             if (string.IsNullOrWhiteSpace(message))
             {

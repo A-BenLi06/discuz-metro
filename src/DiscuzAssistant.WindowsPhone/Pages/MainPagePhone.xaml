@@ -53,6 +53,7 @@
 
     <Page.BottomAppBar>
         <CommandBar>
+            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary"/>
             <AppBarButton Icon="Add" Label="添加论坛" Click="OnAddForum" />
             <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
             <CommandBar.SecondaryCommands>

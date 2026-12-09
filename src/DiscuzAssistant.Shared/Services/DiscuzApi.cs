@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Text.RegularExpressions;
+using HtmlAgilityPack;
 using System.Threading;
 using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
@@ -26,7 +30,7 @@ namespace DiscuzAssistant.Services
     /// 相比抓取网页版 HTML：
     ///  - 返回纯 JSON，体积小、解析快（加载更迅速）；
     ///  - 结构稳定，排版由应用本地渲染（更清晰）；
-    ///  - Cookie 由 HttpBaseProtocolFilter 持有并结合 CookieVault 持久化（登录状态持久化）。
+    ///  - 持久 Cookie 由系统 HTTP Cookie 容器管理。
     /// </summary>
     public sealed class DiscuzApi : IDiscuzApi
     {
@@ -35,11 +39,9 @@ namespace DiscuzAssistant.Services
         private readonly string _base;
         private readonly HttpBaseProtocolFilter _filter;
         private readonly HttpClient _http;
-        private bool _useDirect;
-
-        /// <summary>是否已经切换到“绕过系统代理直连”模式。</summary>
-        public bool UsingDirectMode { get { return _useDirect; } }
-
+        private HttpClient _direct;
+        private bool _preferDirect;
+        private HttpClient Client { get { return _preferDirect ? _direct : _http; } }
         public string BaseUrl { get { return _base; } }
 
         public string Host { get; private set; }
@@ -53,7 +55,9 @@ namespace DiscuzAssistant.Services
 
         public HttpBaseProtocolFilter Filter { get { return _filter; } }
 
-        public DiscuzApi(string baseUrl)
+        public DiscuzApi(string baseUrl) : this(baseUrl, null) { }
+
+        internal DiscuzApi(string baseUrl, IHttpFilter transport)
         {
             _base = baseUrl.TrimEnd('/');
             Host = new Uri(_base + "/").Host;
@@ -68,11 +72,11 @@ namespace DiscuzAssistant.Services
             {
                 // 个别属性在某些 ROM 上可能不可用，忽略
             }
-            CookieVault.Restore(_filter, Host);
+            CookieVault.Migrate(_filter, Host);
 
-            _http = new HttpClient(_filter);
+            _http = new HttpClient(transport ?? _filter);
             _http.DefaultRequestHeaders.UserAgent.TryParseAdd(
-                "Mozilla/5.0 (compatible; DiscuzAssistant/1.0; Windows Phone 8.1)");
+                "DiscuzAssistant/" + global::Windows.ApplicationModel.Package.Current.Id.Version.Major.ToString(CultureInfo.InvariantCulture));
         }
 
         private Uri ApiUri(string module, string query)
@@ -87,7 +91,7 @@ namespace DiscuzAssistant.Services
         }
 
         /// <summary>
-        /// 发起一次接口调用并返回完整 JSON；网络失败自动重试一次，超时 18 秒。
+        /// 请求论坛 JSON，在同一次操作中更新会话状态。
         /// </summary>
         public async Task<JsonObject> FetchAsync(
             string module,
@@ -98,64 +102,42 @@ namespace DiscuzAssistant.Services
             JsonObject result;
             try
             {
-                result = await FetchOnceAsync(module, query, post, form);
+                result = await FetchOnceAsync(Client, module, query, post, form);
             }
-            catch (DiscuzApiException)
+            catch (Exception ex) when (!post && !_preferDirect && !(ex is DiscuzApiException))
             {
-                throw; // 论坛侧的错误不重试
-            }
-            catch (Exception)
-            {
-                if (!_useDirect)
+                if (_direct == null)
                 {
-                    // 系统代理跑在本机回环地址上时（Clash/v2ray 等），
-                    // 应用容器会被网络隔离挡住，导致所有请求“无法与服务器建立连接”。
-                    // 这里自动切换为绕过系统代理直连再试。
-                    _useDirect = true;
-                    try
-                    {
-                        _filter.UseProxy = false;
-                    }
-                    catch
-                    {
-                    }
+                    var filter = new HttpBaseProtocolFilter { UseProxy = false, AutomaticDecompression = true };
+                    filter.CacheControl.ReadBehavior = HttpCacheReadBehavior.MostRecent;
+                    _direct = new HttpClient(filter);
                 }
-                result = await FetchOnceAsync(module, query, post, form);
+                result = await FetchOnceAsync(_direct, module, query, false, null);
+                _preferDirect = true;
             }
             ApplyVariables(result);
             return result;
         }
 
         private async Task<JsonObject> FetchOnceAsync(
+            HttpClient client,
             string module,
             string query,
             bool post,
             IEnumerable<KeyValuePair<string, string>> form)
         {
             var uri = ApiUri(module, query);
-            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
-
-            HttpResponseMessage resp;
-            if (post && form != null)
+            using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds)))
+            using (var request = new HttpRequestMessage(post ? HttpMethod.Post : HttpMethod.Get, uri))
             {
-                var request = new HttpRequestMessage(HttpMethod.Post, uri);
-                request.Content = new HttpFormUrlEncodedContent(form);
-                resp = await _http.SendRequestAsync(request).AsTask(cts.Token);
-            }
-            else
-            {
-                resp = await _http.GetAsync(uri).AsTask(cts.Token);
-            }
-
-            using (resp)
-            {
-                if (!resp.IsSuccessStatusCode)
+                if (form != null) request.Content = new HttpFormUrlEncodedContent(form);
+                using (var resp = await client.SendRequestAsync(request).AsTask(cts.Token))
                 {
-                    throw new DiscuzApiException(string.Format(
-                        CultureInfo.InvariantCulture, "服务器返回 {0}（{1}）", (int)resp.StatusCode, module));
+                    if (!resp.IsSuccessStatusCode) throw new DiscuzApiException(
+                        string.Format(CultureInfo.InvariantCulture, "HTTP {0} ({1})", (int)resp.StatusCode, module));
+                    var text = await resp.Content.ReadAsStringAsync().AsTask(cts.Token);
+                    return ParseResponse(text, module);
                 }
-                var text = await resp.Content.ReadAsStringAsync().AsTask(cts.Token);
-                return ParseResponse(text, module);
             }
         }
 
@@ -207,7 +189,9 @@ namespace DiscuzAssistant.Services
         public async Task<List<Board>> GetForumIndexAsync()
         {
             var root = await FetchAsync("forumindex", null);
-            return ParseForumIndex(root.Obj("Variables"));
+            var vars = root.Obj("Variables");
+            if (vars.Arr("forumlist") == null) throw new DiscuzApiException(vars == null ? Strings.Get("InvalidResponse") : root.Obj("Message").Str("messagestr", Strings.Get("InvalidResponse")));
+            return ParseForumIndex(vars);
         }
 
         /// <summary>解析 forumindex 的 Variables（网络与磁盘缓存共用）。</summary>
@@ -217,7 +201,17 @@ namespace DiscuzAssistant.Services
             CollectForums(vars.Arr("forumlist"), all);
 
             var boards = new List<Board>();
-            var seen = new HashSet<string>();
+            var parents = new Dictionary<string, string>();
+            foreach (var category in vars.Arr("catlist").Items())
+            {
+                var group = new Board { Fid = category.Str("fid"), Name = category.Str("name"), Type = "group" };
+                boards.Add(group);
+                var ids = category.Arr("forums");
+                if (ids == null) continue;
+                foreach (var id in ids)
+                    parents[id.ValueType == JsonValueType.String ? id.GetString() : id.Stringify()] = group.Fid;
+            }
+            var seen = new HashSet<string>(boards.Select(board => board.Fid));
             foreach (var o in all)
             {
                 var fid = o.Str("fid");
@@ -230,7 +224,7 @@ namespace DiscuzAssistant.Services
                     Fid = fid,
                     Name = o.Str("name"),
                     Type = o.Str("type", "forum"),
-                    ParentFid = o.Str("fup"),
+                    ParentFid = o.Str("fup", parents.ContainsKey(fid) ? parents[fid] : ""),
                     Description = o.Str("description"),
                     Threads = o.Int("threads"),
                     Posts = o.Int("posts"),
@@ -264,6 +258,7 @@ namespace DiscuzAssistant.Services
             {
                 into.Add(o);
                 // 部分版本把子板块嵌在 forumlist 字段里
+                CollectForums(o.Arr("forumlist"), into);
                 var sub = o.Obj("forumlist");
                 if (sub != null)
                 {
@@ -303,27 +298,67 @@ namespace DiscuzAssistant.Services
                 result.PerPage = 20;
             }
 
-            foreach (var o in vars.Arr("forum_threadlist").Items())
-            {
-                var t = new ThreadItem
-                {
-                    Tid = o.Str("tid"),
-                    Subject = o.Str("subject"),
-                    Author = o.Str("author"),
-                    AuthorId = o.Str("authorid"),
-                    Replies = o.Int("replies"),
-                    Views = o.Int("views"),
-                    Dateline = o.Str("dateline").FromUnix(),
-                    LastPost = o.Str("lastpost").FromUnix(),
-                    IsTop = o.Int("displayorder") > 0,
-                    IsDigest = o.Int("digest") > 0
-                };
-                if (!string.IsNullOrEmpty(t.Tid))
-                {
-                    result.Threads.Add(t);
-                }
-            }
+            result.Threads = ParseTopics(vars.Arr("forum_threadlist"));
+            if (vars.Arr("forum_threadlist") == null && root.Obj("Message") != null)
+                throw new DiscuzApiException(root.Obj("Message").Str("messagestr", Strings.Get("InvalidResponse")));
+            result.IsLastPage = result.Threads.Count < result.PerPage || result.ThreadsCount > 0 && page * result.PerPage >= result.ThreadsCount;
             return result;
+        }
+
+        private static List<ThreadItem> ParseTopics(JsonArray items)
+        {
+            return items.Items().Where(o => o.Str("tid").Length > 0).Select(o => new ThreadItem
+            {
+                Tid = o.Str("tid"), Subject = WebUtility.HtmlDecode(o.Str("subject")),
+                Author = o.Str("author"), AuthorId = o.Str("authorid"),
+                Replies = o.Int("replies"), Views = o.Int("views"),
+                Dateline = o.Str("dbdateline", o.Str("dateline")).FromUnix(),
+                LastPost = o.Str("dblastpost", o.Str("lastpost")).FromUnix(),
+                IsTop = o.Int("displayorder") > 0, IsDigest = o.Int("digest") > 0
+            }).ToList();
+        }
+
+        public async Task<List<ThreadItem>> GetLatestAsync()
+        {
+            var boards = await GetForumIndexAsync();
+            var fids = string.Join(",", boards.Where(b => !b.IsGroup).Select(b => b.Fid));
+            if (fids.Length == 0) return new List<ThreadItem>();
+            var root = await FetchAsync("newthreads", "start=0&limit=20&fids=" + Uri.EscapeDataString(fids));
+            var items = root.Obj("Variables").Arr("data");
+            if (items == null) throw new DiscuzApiException(root.Obj("Message").Str("messagestr", Strings.Get("InvalidResponse")));
+            return ParseTopics(items);
+        }
+
+        public async Task<List<ThreadItem>> SearchAsync(string query)
+        {
+            if (string.IsNullOrEmpty(FormHash)) await GetForumIndexAsync();
+            var fields = new Dictionary<string,string> { { "formhash", FormHash ?? "" },
+                { "searchsubmit", "yes" }, { "srchtype", "title" }, { "srchtxt", query } };
+            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds)))
+            using (var form = new HttpFormUrlEncodedContent(fields))
+            using (var response = await Client.PostAsync(new Uri(_base + "/search.php?mod=forum&mobile=no"), form).AsTask(timeout.Token))
+            {
+                response.EnsureSuccessStatusCode();
+                var doc = new HtmlDocument();
+                doc.LoadHtml(await response.Content.ReadAsStringAsync().AsTask(timeout.Token));
+                var results = doc.GetElementbyId("threadlist");
+                if (results == null)
+                {
+                    if (doc.DocumentNode.Descendants("p").Any(p => p.GetAttributeValue("class", "").Split(' ').Contains("emp")))
+                        return new List<ThreadItem>();
+                    var reason = doc.GetElementbyId("messagetext");
+                    throw new DiscuzApiException(reason == null ? Strings.Get("SearchUnavailable") : WebUtility.HtmlDecode(reason.InnerText).Trim());
+                }
+                var list = new List<ThreadItem>();
+                foreach (var link in results.Descendants("a"))
+                {
+                    var href = WebUtility.HtmlDecode(link.GetAttributeValue("href", ""));
+                    var match = Regex.Match(href, @"(?:[?&]tid=|thread-)(\d+)");
+                    if (match.Success && !list.Any(t => t.Tid == match.Groups[1].Value))
+                        list.Add(new ThreadItem { Tid = match.Groups[1].Value, Subject = WebUtility.HtmlDecode(link.InnerText).Trim() });
+                }
+                return list;
+            }
         }
 
         /// <summary>帖子详情（thread）。</summary>
@@ -334,10 +369,11 @@ namespace DiscuzAssistant.Services
             {
                 q += "&ppp=" + perPage.ToString(CultureInfo.InvariantCulture);
             }
-            var root = await FetchAsync("thread", q);
+            var root = await FetchAsync("viewthread", q);
             var vars = root.Obj("Variables");
 
             var th = vars.Obj("thread");
+            if (th == null || vars.Arr("postlist").Items().Count == 0 && root.Obj("Message") != null) throw new DiscuzApiException(root.Obj("Message").Str("messagestr", Strings.Get("InvalidResponse")));
             var forum = vars.Obj("forum");
             var detail = new ThreadDetail
             {
@@ -372,8 +408,8 @@ namespace DiscuzAssistant.Services
                     Author = o.Str("author"),
                     AuthorId = o.Str("authorid"),
                     Avatar = o.Str("avatar", null),
-                    Time = o.Str("dateline").FromUnix(),
-                    Floor = floorBase + i + 1,
+                    Time = o.Str("dbdateline", o.Str("dateline")).FromUnix(),
+                    Floor = o.Int("number", floorBase + i + 1),
                     Html = o.Str("message"),
                     IsOp = o.Str("first") == "1"
                 };
@@ -401,7 +437,7 @@ namespace DiscuzAssistant.Services
             var root = await FetchAsync("login", "loginsubmit=yes", true, form);
             var msg = root.Obj("Message");
             var val = msg.Str("messageval");
-            var succeed = val == "login_succeed" || (MemberUid != null && MemberUid != "0");
+            var succeed = val == "login_succeed" || (string.IsNullOrEmpty(val) && !string.IsNullOrEmpty(MemberUid) && MemberUid != "0");
 
             var result = new LoginResult
             {
@@ -411,7 +447,6 @@ namespace DiscuzAssistant.Services
             if (succeed)
             {
                 result.Profile = await GetProfileAsync();
-                CookieVault.Save(_filter, Host);
             }
             return result;
         }
@@ -454,12 +489,18 @@ namespace DiscuzAssistant.Services
                 message = "退出请求失败：" + ex.Message;
             }
 
+            ClearLocalSession();
+            return message;
+        }
+
+        internal void ClearLocalSession()
+        {
             // 清空该站点全部 Cookie（domain 可能是 .host 或 host）
-            foreach (var scheme in new[] { "http", "https" })
+            foreach (var cookieUri in new[] { new Uri(_base + "/"), ApiUri("logout", null) })
             {
                 try
                 {
-                    var cookies = _filter.CookieManager.GetCookies(new Uri(scheme + "://" + Host + "/"));
+                    var cookies = _filter.CookieManager.GetCookies(cookieUri);
                     foreach (HttpCookie c in cookies)
                     {
                         _filter.CookieManager.DeleteCookie(c);
@@ -470,10 +511,9 @@ namespace DiscuzAssistant.Services
                 }
             }
             CookieVault.Clear(Host);
-            SiteStateStore.Clear(Host);
+            SiteStateStore.Clear(ForumStore.KeyFor(_base));
             MemberUid = "0";
             MemberName = "";
-            return message;
         }
 
         /// <summary>未读短消息数（checknewpm），失败返回 -1。</summary>
@@ -509,7 +549,7 @@ namespace DiscuzAssistant.Services
                 new KeyValuePair<string, string>("message", message),
                 new KeyValuePair<string, string>("formhash", FormHash ?? "")
             };
-            var root = await FetchAsync("sendreply", null, true, form);
+            var root = await FetchAsync("sendreply", "replysubmit=yes&tid=" + Uri.EscapeDataString(tid), true, form);
             var msg = root.Obj("Message");
             var val = msg.Str("messageval");
             if (val == "post_reply_succeed" || val == "reply_succeed" || val == "post_reply_succeed_hidden")
@@ -529,7 +569,7 @@ namespace DiscuzAssistant.Services
                 new KeyValuePair<string, string>("message", message),
                 new KeyValuePair<string, string>("formhash", FormHash ?? "")
             };
-            var root = await FetchAsync("newthread", null, true, form);
+            var root = await FetchAsync("newthread", "topicsubmit=yes&fid=" + Uri.EscapeDataString(fid), true, form);
             var msg = root.Obj("Message");
             var val = msg.Str("messageval");
             if (val == "post_newthread_succeed" || val == "post_newthread_succeed_hidden")
@@ -543,6 +583,7 @@ namespace DiscuzAssistant.Services
         {
             try
             {
+                if (_direct != null) _direct.Dispose();
                 _http.Dispose();
                 _filter.Dispose();
             }

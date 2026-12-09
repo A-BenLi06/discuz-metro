@@ -136,7 +136,7 @@
         <Grid x:Name="HeaderGrid" Margin="100,10,100,0">
             <StackPanel>
                 <TextBlock Text="{StaticResource AppName}" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="多论坛归中 · 登录持久 · 轻快阅读" Style="{StaticResource SecondaryItemTextStyle}" Margin="4,6,0,0" />
+                <Button x:Uid="LibraryEntry" HorizontalAlignment="Left" Click="OnLibrary" />
                 <Rectangle Style="{StaticResource AccentBarStyle}" />
             </StackPanel>
         </Grid>
@@ -149,6 +149,7 @@
 
     <Page.BottomAppBar>
         <CommandBar>
+            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary"/>
             <AppBarButton Icon="Add" Label="添加论坛" Click="OnAddForum" />
             <AppBarButton Icon="Setting" Label="管理" Click="OnManage" />
             <AppBarButton Icon="Refresh" Label="全部刷新" Click="OnRefresh" />

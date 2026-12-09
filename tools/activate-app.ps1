@@ -1,4 +1,11 @@
-﻿$code = @'
+param([string]$AppUserModelId)
+if (!$AppUserModelId) {
+    if ($PSVersionTable.PSEdition -eq 'Core') { Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue }
+    $package = Get-AppxPackage -Name DiscuzAssistantMetro
+    if (!$package) { throw '请先部署 Windows 应用。' }
+    $AppUserModelId = $package.PackageFamilyName + '!App'
+}
+$code = @'
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -30,4 +37,4 @@ namespace Activator
 }
 '@
 Add-Type -TypeDefinition $code
-[Activator.Runner]::Activate("DiscuzAssistantMetro_9szdjfnt2pbwm!App")
+[Activator.Runner]::Activate($AppUserModelId)

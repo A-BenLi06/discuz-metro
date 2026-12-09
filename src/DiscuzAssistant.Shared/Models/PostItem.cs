@@ -7,6 +7,8 @@ namespace DiscuzAssistant.Models
     /// </summary>
     public class PostItem
     {
+        public string Byline { get { return "#" + Floor + "   " + Author + "   " + Helpers.TimeFmt.Relative(Time); } }
+
         public string Pid { get; set; }
 
         public string Subject { get; set; }
@@ -22,7 +24,7 @@ namespace DiscuzAssistant.Models
 
         public int Floor { get; set; }
 
-        /// <summary>已净化的正文 HTML。</summary>
+        /// <summary>待解析的正文 HTML。</summary>
         public string Html { get; set; }
 
         /// <summary>是否楼主。</summary>

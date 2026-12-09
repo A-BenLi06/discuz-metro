@@ -5,8 +5,8 @@ MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiscuzAssistant.Windows", "src\DiscuzAssistant.Windows\DiscuzAssistant.Windows.csproj", "{B7C4D8E1-1234-4A2B-9C3D-5E6F70819A2B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiscuzAssistant.WindowsPhone", "src\DiscuzAssistant.WindowsPhone\DiscuzAssistant.WindowsPhone.csproj", "{C8D5E9F2-2345-4B3C-AD4E-6F708192AB3C}"
-Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "DiscuzAssistant.Shared", "src\DiscuzAssistant.Shared\DiscuzAssistant.Shared.shproj", "{A3F0B3E2-6C21-4D3F-9E1A-2B84C7D5A101}"
 EndProject
+Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "DiscuzAssistant.Shared", "src\DiscuzAssistant.Shared\DiscuzAssistant.Shared.shproj", "{A3F0B3E2-6C21-4D3F-9E1A-2B84C7D5A101}"
 EndProject
 Global
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution

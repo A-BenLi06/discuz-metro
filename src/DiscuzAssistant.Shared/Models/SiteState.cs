@@ -2,7 +2,7 @@ namespace DiscuzAssistant.Models
 {
     /// <summary>
     /// 每个站点的登录快照（随应用持久化，下次启动立即显示登录状态，无需等网络）。
-    /// Cookie 本体由 CookieVault 持久化，这里只是 UI 状态。
+    /// Cookie 由系统 HTTP 容器管理，这里只是 UI 状态。
     /// </summary>
     public class SiteState
     {

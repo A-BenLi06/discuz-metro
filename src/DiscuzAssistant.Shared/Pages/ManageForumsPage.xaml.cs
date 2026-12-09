@@ -78,8 +78,7 @@ namespace DiscuzAssistant.Pages
             RenameLayer.Visibility = Visibility.Collapsed;
             if (_renaming != null && !string.IsNullOrWhiteSpace(RenameBox.Text))
             {
-                await AppState.RenameAsync(_renaming.Host, RenameBox.Text);
-                RefreshList();
+                await ApplyChangeAsync(AppState.RenameAsync(_renaming.Host, RenameBox.Text));
             }
             _renaming = null;
         }
@@ -95,8 +94,7 @@ namespace DiscuzAssistant.Pages
             var session = Selected;
             if (session != null)
             {
-                await AppState.MoveAsync(session.Host, -1);
-                RefreshList();
+                await ApplyChangeAsync(AppState.MoveAsync(session.Host, -1));
             }
         }
 
@@ -105,8 +103,7 @@ namespace DiscuzAssistant.Pages
             var session = Selected;
             if (session != null)
             {
-                await AppState.MoveAsync(session.Host, 1);
-                RefreshList();
+                await ApplyChangeAsync(AppState.MoveAsync(session.Host, 1));
             }
         }
 
@@ -127,10 +124,14 @@ namespace DiscuzAssistant.Pages
             var choice = await dialog.ShowAsync();
             if (choice.Label == "删除")
             {
-                await AppState.RemoveSiteAsync(session.Host);
-                RefreshList();
-                ErrorBar.Show("已删除。");
+                if (await ApplyChangeAsync(AppState.RemoveSiteAsync(session.Host))) ErrorBar.Show("已删除。");
             }
+        }
+
+        private async Task<bool> ApplyChangeAsync(Task change)
+        {
+            try { await change; RefreshList(); return true; }
+            catch (Exception ex) { ErrorBar.Show(ex.Message); return false; }
         }
 
         private async void OnClearCache(object sender, RoutedEventArgs e)

@@ -37,20 +37,35 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="HeaderGrid" Margin="100,8,100,6">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,14,20,0">
-                    <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
-                </Button>
-                <StackPanel VerticalAlignment="Center" MaxWidth="700">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" MaxLines="1" />
-                    <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
-                </StackPanel>
-                <ProgressRing x:Name="Busy" Width="24" Height="24" Margin="20,14,0,0" VerticalAlignment="Center" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,10,12,0">
+                <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" MaxLines="1"/>
+                <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="2,2,0,0"/>
             </StackPanel>
+            <Grid Grid.Column="2" Margin="8,0,0,0">
+                <Button x:Name="BookmarkButton" Click="OnBookmark" IsEnabled="False"/>
+                <ProgressRing x:Name="Busy" Width="24" Height="24" IsHitTestVisible="False"/>
+            </Grid>
         </Grid>
 
         <!-- 全出血阅读区 -->
-        <WebView x:Name="WebView" Grid.Row="1" ScriptNotify="OnScriptNotify" />
+        <ListView x:Name="Posts" Grid.Row="1" SelectionMode="None" MaxWidth="960" HorizontalAlignment="Stretch">
+            <ListView.ItemContainerStyle><Style TargetType="ListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            </Style></ListView.ItemContainerStyle>
+            <ListView.ItemTemplate><DataTemplate>
+                <StackPanel Margin="12,12,12,18">
+                    <TextBlock Text="{Binding Byline}" Style="{StaticResource SubHeaderTextStyle}" TextWrapping="Wrap"/>
+                    <RichTextBlock FontSize="16" LineHeight="25" Margin="0,6,0,0" IsTextSelectionEnabled="True"
+                                   Loaded="OnBodyLoaded" DataContextChanged="OnBodyChanged"/>
+                </StackPanel>
+            </DataTemplate></ListView.ItemTemplate>
+        </ListView>
 
         <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />
 

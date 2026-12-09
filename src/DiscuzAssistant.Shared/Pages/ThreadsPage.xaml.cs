@@ -21,6 +21,7 @@ namespace DiscuzAssistant.Pages
         private BoardNavArgs _args;
         private IncrementalList<ThreadItem> _list;
         private int _page;
+        private bool _lastPage;
         private int _perPage = 20;
 
         public ThreadsPage()
@@ -53,6 +54,7 @@ namespace DiscuzAssistant.Pages
         private void Reset()
         {
             _page = 0;
+            _lastPage = false;
             _list = new IncrementalList<ThreadItem>(LoadNextPageAsync);
             TheList.ItemsSource = _list;
             EmptyPanel.Visibility = Visibility.Collapsed;
@@ -72,6 +74,7 @@ namespace DiscuzAssistant.Pages
             Busy.IsActive = true;
             try
             {
+                if (_lastPage) return new List<ThreadItem>();
                 _page++;
                 var data = await _session.Api.GetThreadsAsync(_args.Fid, _page, 0);
                 if (_page == 1)
@@ -96,6 +99,7 @@ namespace DiscuzAssistant.Pages
                         LoadingPanel.Visibility = Visibility.Collapsed;
                     }
                 }
+                _lastPage = data.IsLastPage;
                 return data.Threads;
             }
             catch (Exception ex)

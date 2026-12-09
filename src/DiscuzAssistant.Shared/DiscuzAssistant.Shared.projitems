@@ -5,6 +5,14 @@
     <HasSharedItems>true</HasSharedItems>
     <SharedGUID>{A3F0B3E2-6C21-4D3F-9E1A-2B84C7D5A101}</SharedGUID>
   </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="HtmlAgilityPack">
+      <HintPath>$(MSBuildThisFileDirectory)..\..\lib\HtmlAgilityPack\HtmlAgilityPack.dll</HintPath>
+    </Reference>
+    <PRIResource Include="$(MSBuildThisFileDirectory)Strings\zh-CN\Resources.resw">
+      <Link>Strings\zh-CN\Resources.resw</Link>
+    </PRIResource>
+  </ItemGroup>
   <ItemDefinitionGroup>
     <Compile>
       <DependentUpon>%(Filename)</DependentUpon>

@@ -24,7 +24,7 @@ namespace DiscuzAssistant.ViewModels
 
         public ForumSite Site { get; private set; }
 
-        public IDiscuzApi Api { get; private set; }
+        public IForumProvider Api { get; private set; }
 
         public ObservableCollection<Board> Boards { get; private set; }
 
@@ -38,17 +38,17 @@ namespace DiscuzAssistant.ViewModels
         {
         }
 
-        public ForumSession(ForumSite site, IDiscuzApi api)
+        public ForumSession(ForumSite site, IForumProvider api)
         {
             Site = site;
-            Api = api ?? new DiscuzApi(site.BaseUrl);
+            Api = api ?? (site.Engine == ForumEngine.Discourse ? (IForumProvider)new DiscourseApi(site.BaseUrl) : new DiscuzApi(site.BaseUrl));
             Boards = new ObservableCollection<Board>();
             BoardTiles = new ObservableCollection<Board>();
             TilesWidth = 260;
 
             // 立即从本地恢复登录快照，启动即显示（无需等网络）
-            var st = SiteStateStore.Load(Site.Host);
-            if (st != null && st.LoggedIn)
+            var st = SiteStateStore.Load(Site.StorageKey);
+            if (st != null && st.LoggedIn && (!(Api is DiscourseApi) || ((DiscourseApi)Api).HasKey))
             {
                 _loggedIn = true;
                 _profile = new UserProfile { Uid = st.Uid, Username = st.Username, Avatar = st.Avatar };
@@ -57,7 +57,7 @@ namespace DiscuzAssistant.ViewModels
 
         public string Host
         {
-            get { return Site.Host; }
+            get { return Site.StorageKey; }
         }
 
         public bool IsLoading
@@ -80,13 +80,13 @@ namespace DiscuzAssistant.ViewModels
 
         public bool LoggedIn
         {
-            get { return _loggedIn; }
+            get { return _loggedIn && (!(Api is DiscourseApi) || ((DiscourseApi)Api).HasKey); }
             private set { Set(ref _loggedIn, value); Raise("LoggedInText"); }
         }
 
         public string LoggedInText
         {
-            get { return _loggedIn ? "已登录 " + (_profile != null ? _profile.Username : "") : "未登录"; }
+            get { return LoggedIn ? "已登录 " + (_profile != null ? _profile.Username : "") : "未登录"; }
         }
 
         public string HostText
@@ -136,7 +136,14 @@ namespace DiscuzAssistant.ViewModels
         /// <summary>
         /// 加载板块树：先吃磁盘缓存（秒开），再从网络刷新。
         /// </summary>
-        public async Task LoadAsync(bool forceRefresh)
+        private Task _loading;
+
+        public Task LoadAsync(bool forceRefresh)
+        {
+            return _loading != null && !_loading.IsCompleted ? _loading : (_loading = LoadCoreAsync(forceRefresh));
+        }
+
+        private async Task LoadCoreAsync(bool forceRefresh)
         {
             if (_isLoading)
             {
@@ -147,20 +154,20 @@ namespace DiscuzAssistant.ViewModels
             {
                 if (!forceRefresh)
                 {
-                    var cached = await SiteCache.LoadForumIndexAsync(Site.Host);
+                    var cached = await SiteCache.LoadAsync(Host);
                     if (cached != null)
                     {
-                        ApplyBoards(DiscuzApi.ParseForumIndex(cached));
+                        ApplyBoards(cached);
                         Status = null;
+                        if (await SiteCache.IsFreshAsync(Host)) return;
                     }
                 }
 
                 try
                 {
-                    var root = await Api.FetchAsync("forumindex", null);
-                    var vars = root.Obj("Variables");
-                    ApplyBoards(DiscuzApi.ParseForumIndex(vars));
-                    await SiteCache.CacheForumIndexAsync(Site.Host, vars);
+                    var boards = await Api.GetForumIndexAsync();
+                    ApplyBoards(boards);
+                    await SiteCache.SaveAsync(Host, boards);
                     UpdateLoginState();
                     Status = null;
                 }
@@ -200,6 +207,8 @@ namespace DiscuzAssistant.ViewModels
         /// <summary>forumindex 响应里的 member_uid 就是登录态；同步快照到磁盘。</summary>
         public void UpdateLoginState()
         {
+            var discourse = Api as DiscourseApi;
+            if (discourse != null && discourse.HasKey && Api.MemberUid == null) return;
             var uid = Api.MemberUid;
             if (!string.IsNullOrEmpty(uid) && uid != "0")
             {
@@ -212,14 +221,14 @@ namespace DiscuzAssistant.ViewModels
                 {
                     Profile.Username = Api.MemberName;
                 }
-                SiteStateStore.Save(Site.Host, Profile, Api.FormHash);
+                SiteStateStore.Save(Host, Profile, null);
             }
             else
             {
                 if (_loggedIn)
                 {
                     Set(ref _loggedIn, false, "LoggedInText");
-                    SiteStateStore.Clear(Site.Host);
+                    SiteStateStore.Clear(Host);
                 }
             }
             Raise("LoggedInText");
@@ -230,14 +239,27 @@ namespace DiscuzAssistant.ViewModels
         {
             Profile = profile;
             LoggedIn = profile != null;
-            SiteStateStore.Save(Site.Host, Profile, Api.FormHash);
+            SiteStateStore.Save(Host, Profile, null);
         }
 
         public void ClearProfile()
         {
             Profile = null;
             LoggedIn = false;
-            SiteStateStore.Clear(Site.Host);
+            SiteStateStore.Clear(Host);
+        }
+
+        public async Task RemoveLocalDataAsync()
+        {
+            if (_loading != null) await _loading;
+            var discourse = Api as DiscourseApi;
+            if (discourse != null) discourse.ForgetKey();
+            var discuz = Api as DiscuzApi;
+            if (discuz != null) discuz.ClearLocalSession();
+            Dispose();
+            await SiteCache.ClearAsync(Host);
+            SiteStateStore.Clear(Host);
+            await BookmarkStore.RemoveSiteAsync(Site.Id);
         }
 
         public void Dispose()

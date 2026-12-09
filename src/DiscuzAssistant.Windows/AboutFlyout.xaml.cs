@@ -15,6 +15,8 @@ namespace DiscuzAssistant.Windows
         public AboutFlyout()
         {
             InitializeComponent();
+            var v = global::Windows.ApplicationModel.Package.Current.Id.Version;
+            VersionText.Text = string.Format("{0}.{1}.{2} · Windows 8.1", v.Major, v.Minor, v.Build);
         }
 
         private async void OnClearCache(object sender, RoutedEventArgs e)

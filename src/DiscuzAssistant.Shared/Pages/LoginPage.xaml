@@ -82,6 +82,13 @@
                     </StackPanel>
                 </Border>
 
+                <StackPanel x:Name="DiscourseForm" Visibility="Collapsed">
+                    <TextBlock x:Uid="AuthorizationHint" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <Button x:Uid="AuthorizeButton" Click="OnAuthorize" />
+                    <TextBox x:Name="Payload" x:Uid="Payload" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,14,0,8" />
+                    <Button x:Name="FinishButton" x:Uid="FinishButton" Click="OnFinishAuthorization" IsEnabled="False" />
+                </StackPanel>
+
                 <!-- 登录表单 -->
                 <StackPanel x:Name="LoginForm" Visibility="Visible">
                     <TextBlock Text="使用论坛账号登录，登录状态会随应用保存，下次打开直接可用。"

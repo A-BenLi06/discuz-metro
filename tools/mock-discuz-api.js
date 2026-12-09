@@ -116,7 +116,7 @@ const server = http.createServer((req, res) => {
       };
       break;
     }
-    case 'thread': {
+    case 'viewthread': {
       const page = parseInt(q.page || '1', 10);
       vars = {
         thread: { tid: q.tid, subject: '模拟主题：验证帖子排版与分页', replies: '25', views: '948',

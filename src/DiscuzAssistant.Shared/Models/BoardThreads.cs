@@ -11,6 +11,8 @@ namespace DiscuzAssistant.Models
 
         public int ThreadsCount { get; set; }
 
+        public bool IsLastPage { get; set; }
+
         public int PerPage { get; set; }
 
         public List<ThreadItem> Threads { get; set; }

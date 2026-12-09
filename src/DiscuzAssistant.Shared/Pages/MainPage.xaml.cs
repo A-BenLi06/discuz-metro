@@ -69,7 +69,7 @@ namespace DiscuzAssistant.Pages
                 var section = new HubSection
                 {
                     Header = s.Site.Name,
-                    Tag = s.Site.Host,
+                    Tag = s.Host,
                     IsHeaderInteractive = true,
                     ContentTemplate = (DataTemplate)Resources["SiteSectionTemplate"],
                 HeaderTemplate = (DataTemplate)Resources["SectionHeaderTextTemplate"]
@@ -113,6 +113,8 @@ namespace DiscuzAssistant.Pages
         {
             Nav.Go(typeof(AddForumPage));
         }
+
+        private void OnLibrary(object sender, RoutedEventArgs e) { Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage)); }
 
         private void OnManage(object sender, RoutedEventArgs e)
         {

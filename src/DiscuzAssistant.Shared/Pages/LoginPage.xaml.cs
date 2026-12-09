@@ -12,11 +12,12 @@ namespace DiscuzAssistant.Pages
 {
     /// <summary>
     /// 登录页：论坛账号登录 / 用户信息 / 退出。
-    /// 登录成功后 Cookie 由 CookieVault 持久化，重启后仍保持登录。
+    /// Discuz 使用系统 Cookie 容器，Discourse 使用用户授权。
     /// </summary>
     public sealed partial class LoginPage : Page
     {
         private ForumSession _session;
+        private DiscourseAuthorization _authorization;
 
         public LoginPage()
         {
@@ -44,7 +45,9 @@ namespace DiscuzAssistant.Pages
             var p = _session.Profile;
             var loggedIn = _session.LoggedIn && p != null;
             ProfileCard.Visibility = loggedIn ? Visibility.Visible : Visibility.Collapsed;
-            LoginForm.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            bool discourse = _session.Api is DiscourseApi;
+            LoginForm.Visibility = !loggedIn && !discourse ? Visibility.Visible : Visibility.Collapsed;
+            DiscourseForm.Visibility = !loggedIn && discourse ? Visibility.Visible : Visibility.Collapsed;
 
             if (loggedIn)
             {
@@ -75,11 +78,12 @@ namespace DiscuzAssistant.Pages
             {
                 var questionId = QuestionBox.SelectedIndex > 0 ? QuestionBox.SelectedIndex.ToString() : "0";
                 var answer = QuestionBox.SelectedIndex > 0 ? AnswerBox.Text : "";
-                var result = await _session.Api.LoginAsync(user.Trim(), pass, questionId, answer);
+                var result = await ((IDiscuzApi)_session.Api).LoginAsync(user.Trim(), pass, questionId, answer);
 
                 if (result.Succeed)
                 {
                     _session.SetProfile(result.Profile);
+                    await SiteCache.ClearAsync(_session.Host);
                     RefreshUi();
                     PassBox.Password = "";
                     ErrorBar.Show("登录成功：" + _session.LoggedInText);
@@ -100,6 +104,35 @@ namespace DiscuzAssistant.Pages
             }
         }
 
+        private async void OnAuthorize(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _authorization = new DiscourseAuthorization(_session.Site.BaseUrl);
+                Payload.Text = "";
+                FinishButton.IsEnabled = await global::Windows.System.Launcher.LaunchUriAsync(_authorization.RequestUri);
+                if (!FinishButton.IsEnabled) ErrorBar.Show(Strings.Get("BrowserUnavailable"));
+            }
+            catch (Exception ex) { ErrorBar.Show(ex.Message); }
+        }
+
+        private async void OnFinishAuthorization(object sender, RoutedEventArgs e)
+        {
+            if (_authorization == null || !FinishButton.IsEnabled) return;
+            FinishButton.IsEnabled = false;
+            try
+            {
+                var key = _authorization.ReadResponse(Payload.Text);
+                _session.SetProfile(await ((DiscourseApi)_session.Api).LoginAsync(key));
+                await SiteCache.ClearAsync(_session.Host);
+                _authorization = null;
+                Payload.Text = "";
+                RefreshUi();
+            }
+            catch (Exception ex) { ErrorBar.Show(ex.Message); }
+            finally { FinishButton.IsEnabled = _authorization != null; }
+        }
+
         private async void OnLogout(object sender, RoutedEventArgs e)
         {
             try
@@ -110,6 +143,8 @@ namespace DiscuzAssistant.Pages
             {
             }
             _session.ClearProfile();
+            await SiteCache.ClearAsync(_session.Host);
+            await _session.LoadAsync(true);
             RefreshUi();
             ErrorBar.Show("已退出登录。");
         }

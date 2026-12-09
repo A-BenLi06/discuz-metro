@@ -7,7 +7,7 @@
     <Page.Resources>
         <DataTemplate x:Key="SuggestionTemplate">
             <Button Content="{Binding Name}" Margin="0,0,10,10" Padding="16,9" FontSize="13"
-                    Click="OnSuggestion" Tag="{Binding Url}" />
+                    Click="OnSuggestion" />
         </DataTemplate>
     </Page.Resources>
 
@@ -66,9 +66,13 @@
 
         <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Margin="100,0,100,0" VerticalScrollBarVisibility="Auto">
             <StackPanel MaxWidth="620" HorizontalAlignment="Left" Margin="0,8,0,40">
-                <TextBlock Text="输入 Discuz! 论坛地址，应用会通过手机接口校验并读取板块。"
+                <TextBlock x:Uid="AddHint"
                            Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="0,0,0,14" />
 
+                <ComboBox x:Name="EngineBox" x:Uid="EngineBox" SelectedIndex="0" Margin="0,0,0,14">
+                    <ComboBoxItem Content="Discuz! X" />
+                    <ComboBoxItem Content="Discourse" />
+                </ComboBox>
                 <TextBox x:Name="UrlBox" Header="论坛地址" Style="{StaticResource AppInputStyle}" />
                 <TextBox x:Name="NameBox" Header="显示名称（可选，留空用域名）" Style="{StaticResource AppInputStyle}" />
 

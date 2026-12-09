@@ -15,13 +15,11 @@ namespace DiscuzAssistant.Services
     {
         private const string FileName = "forums.json";
 
-        /// <summary>首次启动预置的站点（都是常见 Discuz! 站点，可随时在管理页删除）。</summary>
+        /// <summary>首次启动预置的站点，可随时在管理页删除。</summary>
         public static readonly ForumSite[] SeedSites =
         {
-            new ForumSite { Name = "远景论坛", BaseUrl = "http://bbs.pcbeta.com", IsBuiltIn = true },
-            new ForumSite { Name = "卡饭论坛", BaseUrl = "http://bbs.kafan.cn", IsBuiltIn = true },
-            new ForumSite { Name = "无忧启动", BaseUrl = "http://bbs.wuyou.net", IsBuiltIn = true },
-            new ForumSite { Name = "恩山无线论坛", BaseUrl = "http://www.right.com.cn/forum", IsBuiltIn = true }
+            new ForumSite { Name = "Discourse Meta", BaseUrl = "https://meta.discourse.org", Engine = ForumEngine.Discourse, IsBuiltIn = true },
+            new ForumSite { Name = "其乐社区", BaseUrl = "https://keylol.com", IsBuiltIn = true }
         };
 
         public static string NormalizeUrl(string input)
@@ -34,17 +32,27 @@ namespace DiscuzAssistant.Services
             if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
                 !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                url = "http://" + url;
+                if (url.Contains("://")) return null;
+                url = "https://" + url;
             }
             url = url.TrimEnd('/');
             Uri uri;
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri) ||
                 (uri.Scheme != "http" && uri.Scheme != "https") ||
-                string.IsNullOrEmpty(uri.Host))
+                string.IsNullOrEmpty(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo) ||
+                !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
             {
                 return null;
             }
-            return url;
+            return uri.AbsoluteUri.TrimEnd('/');
+        }
+
+        public static string KeyFor(string baseUrl)
+        {
+            var sha = global::Windows.Security.Cryptography.Core.HashAlgorithmProvider.OpenAlgorithm("SHA256");
+            var data = global::Windows.Security.Cryptography.CryptographicBuffer.ConvertStringToBinary(
+                baseUrl, global::Windows.Security.Cryptography.BinaryStringEncoding.Utf8);
+            return global::Windows.Security.Cryptography.CryptographicBuffer.EncodeToHexString(sha.HashData(data));
         }
 
         public static async Task<List<ForumSite>> LoadAsync()
@@ -52,13 +60,7 @@ namespace DiscuzAssistant.Services
             var raw = await AppData.ReadTextAsync(FileName);
             if (raw == null)
             {
-                return SeedSites.Select((s, i) =>
-                {
-                    s.Id = NormalizeUrl(s.BaseUrl);
-                    s.ColorIndex = i % 8;
-                    s.AddedAt = DateTime.Now;
-                    return s;
-                }).ToList();
+                return InitialSites();
             }
 
             var sites = new List<ForumSite>();
@@ -67,7 +69,7 @@ namespace DiscuzAssistant.Services
                 var arr = JsonArray.Parse(raw);
                 foreach (var o in arr.Items())
                 {
-                    var baseUrl = o.Str("baseUrl");
+                    var baseUrl = NormalizeUrl(o.Str("baseUrl"));
                     if (string.IsNullOrEmpty(baseUrl))
                     {
                         continue;
@@ -77,7 +79,8 @@ namespace DiscuzAssistant.Services
                         Id = o.Str("id", baseUrl),
                         Name = o.Str("name"),
                         BaseUrl = baseUrl,
-                        ColorIndex = o.Int("colorIndex"),
+                        Engine = o.Str("engine") == "discourse" ? ForumEngine.Discourse : ForumEngine.Discuz,
+                        ColorIndex = Math.Max(0, o.Int("colorIndex")),
                         IsBuiltIn = o.Bool("isBuiltIn"),
                         AddedAt = o.Str("addedAt").FromUnix()
                     });
@@ -86,18 +89,27 @@ namespace DiscuzAssistant.Services
             catch
             {
                 // 数据损坏时回到预置列表
-                return SeedSites.ToList();
+                return InitialSites();
             }
             return sites;
         }
 
-        public static Task SaveAsync(IEnumerable<ForumSite> sites)
+        private static List<ForumSite> InitialSites()
+        {
+            return SeedSites.Select((s, i) => new ForumSite {
+                Id = NormalizeUrl(s.BaseUrl), BaseUrl = s.BaseUrl, Name = s.Name, Engine = s.Engine,
+                ColorIndex = i, IsBuiltIn = true, AddedAt = DateTime.Now
+            }).ToList();
+        }
+
+        public static async Task SaveAsync(IEnumerable<ForumSite> sites)
         {
             var arr = new JsonArray();
             foreach (var s in sites)
             {
                 var o = new JsonObject();
                 o["id"] = JsonValue.CreateStringValue(s.Id ?? s.BaseUrl);
+                o["engine"] = JsonValue.CreateStringValue(s.Engine == ForumEngine.Discourse ? "discourse" : "discuz");
                 o["name"] = JsonValue.CreateStringValue(s.Name ?? "");
                 o["baseUrl"] = JsonValue.CreateStringValue(s.BaseUrl ?? "");
                 o["colorIndex"] = JsonValue.CreateNumberValue(s.ColorIndex);
@@ -106,7 +118,7 @@ namespace DiscuzAssistant.Services
                     ((long)(s.AddedAt.ToUniversalTime() - new DateTime(1970, 1, 1)).TotalSeconds).ToString());
                 arr.Add(o);
             }
-            return AppData.WriteTextAsync(FileName, arr.Stringify());
+            await AppData.ReplaceTextAsync(FileName, arr.Stringify());
         }
     }
 }

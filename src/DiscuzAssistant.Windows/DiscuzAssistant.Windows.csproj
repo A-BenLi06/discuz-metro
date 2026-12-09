@@ -103,15 +103,6 @@
       <SubType>Designer</SubType>
     </Page>
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\DiscuzAssistant.Shared\DiscuzAssistant.Shared.shproj">
-      <Project>{A3F0B3E2-6C21-4D3F-9E1A-2B84C7D5A101}</Project>
-      <Name>DiscuzAssistant.Shared</Name>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-      <OutputItemType>Content</OutputItemType>
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </ProjectReference>
-  </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
   <Import Project="..\DiscuzAssistant.Shared\DiscuzAssistant.Shared.projitems" Label="Shared" Condition="Exists('..\DiscuzAssistant.Shared\DiscuzAssistant.Shared.projitems')" />
 </Project>

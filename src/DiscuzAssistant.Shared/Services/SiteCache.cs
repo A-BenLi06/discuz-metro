@@ -1,68 +1,48 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.Serialization.Json;
+using System.Text;
 using System.Threading.Tasks;
-using DiscuzAssistant.Helpers;
-using Windows.Data.Json;
+using DiscuzAssistant.Models;
 
 namespace DiscuzAssistant.Services
 {
-    /// <summary>
-    /// 论坛首页数据的磁盘缓存：下次启动秒开首页（加载更迅速），TTL 内不重新请求。
-    /// </summary>
     public static class SiteCache
     {
-        private const int TtlMinutes = 30;
+        private static string FileName(string key) { return "boards_" + key + ".json"; }
 
-        private static string FileName(string host)
+        public static async Task SaveAsync(string key, List<Board> boards)
         {
-            return "fi_" + host + ".json";
-        }
-
-        public static Task CacheForumIndexAsync(string host, JsonObject variables)
-        {
-            var o = new JsonObject();
-            o["ts"] = JsonValue.CreateNumberValue(DateTime.UtcNow.Ticks);
-            o["vars"] = variables;
-            return AppData.WriteTextAsync(FileName(host), o.Stringify());
-        }
-
-        /// <summary>读取缓存；stale=true 时即使过期也返回（离线兜底）。</summary>
-        public static async Task<JsonObject> LoadForumIndexAsync(string host, bool allowStale = false)
-        {
-            var raw = await AppData.ReadTextAsync(FileName(host));
-            if (raw == null)
+            using (var stream = new MemoryStream())
             {
-                return null;
+                new DataContractJsonSerializer(typeof(List<Board>)).WriteObject(stream, boards);
+                await AppData.ReplaceTextAsync(FileName(key), Encoding.UTF8.GetString(stream.ToArray(), 0, (int)stream.Length));
             }
+        }
+
+        public static async Task<List<Board>> LoadAsync(string key)
+        {
+            var raw = await AppData.ReadTextAsync(FileName(key));
+            if (raw == null) return null;
             try
             {
-                var o = JsonObject.Parse(raw);
-                IJsonValue tsVal;
-                if (!o.TryGetValue("ts", out tsVal) || tsVal.ValueType != JsonValueType.Number)
-                {
-                    return null;
-                }
-                var ts = (long)tsVal.GetNumber();
-                var age = TimeSpan.FromTicks(DateTime.UtcNow.Ticks - ts);
-                if (!allowStale && age > TimeSpan.FromMinutes(TtlMinutes))
-                {
-                    return null;
-                }
-                IJsonValue varsVal;
-                if (!o.TryGetValue("vars", out varsVal) || varsVal.ValueType != JsonValueType.Object)
-                {
-                    return null;
-                }
-                return varsVal.GetObject();
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(raw)))
+                    return (List<Board>)new DataContractJsonSerializer(typeof(List<Board>)).ReadObject(stream);
             }
-            catch
-            {
-                return null;
-            }
+            catch (System.Runtime.Serialization.SerializationException) { return null; }
         }
 
-        public static Task ClearAsync(string host)
+        public static async Task<bool> IsFreshAsync(string key)
         {
-            return AppData.DeleteFileAsync(FileName(host));
+            try
+            {
+                var file = await AppData.Folder.GetFileAsync(FileName(key));
+                return DateTimeOffset.UtcNow - file.DateCreated < TimeSpan.FromMinutes(30);
+            }
+            catch (FileNotFoundException) { return false; }
         }
+
+        public static Task ClearAsync(string key) { return AppData.DeleteFileAsync(FileName(key)); }
     }
 }

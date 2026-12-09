@@ -5,6 +5,8 @@ namespace DiscuzAssistant.Models
     /// <summary>
     /// 一个 Discuz! 论坛站点（多论坛归中管理的基本单元）。
     /// </summary>
+    public enum ForumEngine { Discuz, Discourse }
+
     public class ForumSite
     {
         /// <summary>唯一键（规范化后的根地址）。</summary>
@@ -12,6 +14,10 @@ namespace DiscuzAssistant.Models
 
         /// <summary>显示名称。</summary>
         public string Name { get; set; }
+
+        public ForumEngine Engine { get; set; }
+
+        public string StorageKey { get { return Services.ForumStore.KeyFor(BaseUrl); } }
 
         /// <summary>规范化后的根地址，例如 http://bbs.pcbeta.com/forum。</summary>
         public string BaseUrl { get; set; }

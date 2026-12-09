@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AddHint.Text" xml:space="preserve"><value>输入论坛根地址，选择论坛使用的引擎。</value></data>
+  <data name="EngineBox.Header" xml:space="preserve"><value>论坛引擎</value></data>
+  <data name="LibraryTitle.Text" xml:space="preserve"><value>主题中心</value></data>
+  <data name="LibraryQuery.PlaceholderText" xml:space="preserve"><value>在订阅的论坛中搜索主题</value></data>
+  <data name="SearchButton.Content" xml:space="preserve"><value>搜索</value></data>
+  <data name="LatestButton.Content" xml:space="preserve"><value>最新主题</value></data>
+  <data name="BookmarksButton.Content" xml:space="preserve"><value>我的收藏</value></data>
+  <data name="LibraryCommand.Label" xml:space="preserve"><value>主题中心</value></data>
+  <data name="LibraryEntry.Content" xml:space="preserve"><value>最新主题 · 搜索 · 收藏</value></data>
+  <data name="LatestTitle" xml:space="preserve"><value>最新主题</value></data>
+  <data name="SearchTitle" xml:space="preserve"><value>搜索结果</value></data>
+  <data name="BookmarksTitle" xml:space="preserve"><value>我的收藏</value></data>
+  <data name="AddBookmark" xml:space="preserve"><value>收藏主题</value></data>
+  <data name="RemoveBookmark" xml:space="preserve"><value>取消收藏</value></data>
+  <data name="InvalidResponse" xml:space="preserve"><value>站点未返回预期的论坛数据，请确认根地址、引擎及访问权限。</value></data>
+  <data name="SearchUnavailable" xml:space="preserve"><value>站点未提供可读取的 Discuz 搜索结果。</value></data>
+  <data name="AuthorizationHint.Text" xml:space="preserve"><value>在浏览器中登录论坛并授权，然后将论坛显示的加密授权码粘贴到此处。</value></data>
+  <data name="AuthorizeButton.Content" xml:space="preserve"><value>打开论坛授权页</value></data>
+  <data name="Payload.Header" xml:space="preserve"><value>加密授权码</value></data>
+  <data name="FinishButton.Content" xml:space="preserve"><value>完成登录</value></data>
+  <data name="HttpsRequired" xml:space="preserve"><value>请使用 HTTPS 论坛地址进行授权。</value></data>
+  <data name="ApplicationName" xml:space="preserve"><value>论坛助手</value></data>
+  <data name="InvalidPayload" xml:space="preserve"><value>授权码与本次请求不匹配，请重新打开授权页。</value></data>
+  <data name="BrowserUnavailable" xml:space="preserve"><value>无法打开系统浏览器。</value></data>
+  <data name="ImageLink" xml:space="preserve"><value>图片</value></data>
+  <data name="AboutSummary.Text" xml:space="preserve"><value>集中浏览 Discuz! X 和 Discourse 论坛，搜索主题、收藏帖子，也可登录后参与讨论。</value></data>
+  <data name="AboutNetwork.Text" xml:space="preserve"><value>Discuz! X 需要开启手机接口。需要浏览器验证的站点可能限制应用访问。使用本机代理时，请检查 Windows 应用容器的网络设置。</value></data>
+  <data name="DuplicateSite" xml:space="preserve"><value>这个论坛已经在列表里了。</value></data>
+</root>

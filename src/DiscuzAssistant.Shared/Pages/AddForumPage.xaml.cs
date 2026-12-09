@@ -18,10 +18,14 @@ namespace DiscuzAssistant.Pages
         {
             public string Name { get; set; }
             public string Url { get; set; }
+            public Models.ForumEngine Engine { get; set; }
         }
 
         public static readonly SuggestionItem[] Suggestions =
         {
+            new SuggestionItem { Name = "其乐社区", Url = "https://keylol.com" },
+            new SuggestionItem { Name = "Discourse Meta", Url = "https://meta.discourse.org", Engine = Models.ForumEngine.Discourse },
+            new SuggestionItem { Name = "LINUX DO", Url = "https://linux.do", Engine = Models.ForumEngine.Discourse },
             new SuggestionItem { Name = "远景论坛", Url = "bbs.pcbeta.com" },
             new SuggestionItem { Name = "卡饭论坛", Url = "bbs.kafan.cn" },
             new SuggestionItem { Name = "无忧启动", Url = "bbs.wuyou.net" },
@@ -47,11 +51,11 @@ namespace DiscuzAssistant.Pages
             AddButton.IsEnabled = false;
             try
             {
-                var session = await AppState.AddSiteAsync(UrlBox.Text, NameBox.Text);
-                await session.LoadAsync(true);
+                var session = await AppState.AddSiteAsync(UrlBox.Text, NameBox.Text,
+                    EngineBox.SelectedIndex == 1 ? Models.ForumEngine.Discourse : Models.ForumEngine.Discuz);
                 AppState.SectionsDirty = true;
                 ErrorBar.Show("已添加：" + session.Site.Name);
-                Nav.Back();
+                if (Frame != null && Frame.Content == this) Nav.Back();
             }
             catch (Exception ex)
             {
@@ -67,10 +71,11 @@ namespace DiscuzAssistant.Pages
         private void OnSuggestion(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
-            var url = button != null ? button.Tag as string : null;
-            if (!string.IsNullOrEmpty(url))
+            var suggestion = button != null ? button.DataContext as SuggestionItem : null;
+            if (suggestion != null)
             {
-                UrlBox.Text = url;
+                UrlBox.Text = suggestion.Url;
+                EngineBox.SelectedIndex = suggestion.Engine == Models.ForumEngine.Discourse ? 1 : 0;
             }
         }
 
