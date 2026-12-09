@@ -19,7 +19,7 @@ namespace DiscuzAssistant.Pages
         public NewThreadPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
+            PageLayout.Initialize(this, HeaderGrid, ContentScroll);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)

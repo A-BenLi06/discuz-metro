@@ -17,7 +17,6 @@ namespace DiscuzAssistant.Pages
         public MainPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -55,11 +54,10 @@ namespace DiscuzAssistant.Pages
             // ContentTemplate 内的 {Binding} 会取到它。
             var overview = new HubSection
             {
-                Header = "我的论坛",
+                Header = Strings.Get("MyForums"),
                 Tag = "overview",
                 IsHeaderInteractive = false,
-                ContentTemplate = (DataTemplate)Resources["OverviewSectionTemplate"],
-                HeaderTemplate = (DataTemplate)Resources["SectionHeaderTextTemplate"]
+                ContentTemplate = (DataTemplate)Resources["OverviewSectionTemplate"]
             };
             overview.DataContext = AppState.Overview;
             TheHub.Sections.Add(overview);
@@ -71,12 +69,39 @@ namespace DiscuzAssistant.Pages
                     Header = s.Site.Name,
                     Tag = s.Host,
                     IsHeaderInteractive = true,
-                    ContentTemplate = (DataTemplate)Resources["SiteSectionTemplate"],
-                HeaderTemplate = (DataTemplate)Resources["SectionHeaderTextTemplate"]
+                    ContentTemplate = (DataTemplate)Resources["SiteSectionTemplate"]
                 };
                 section.DataContext = s;
                 TheHub.Sections.Add(section);
             }
+            ArrangeHub(TheHub.ActualWidth);
+        }
+
+        private void OnHubSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ArrangeHub(e.NewSize.Width);
+        }
+
+        private void ArrangeHub(double width)
+        {
+            if (width <= 0) return;
+            bool vertical = width < 680;
+            TheHub.Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
+            double inset = vertical ? 20 : width < 1024 ? 48 : 96;
+            TheHub.Padding = new Thickness(inset, vertical ? 18 : 40, 24, 0);
+            foreach (var section in TheHub.Sections)
+            {
+                double leading = section == TheHub.Sections[0] ? inset : 0;
+                section.Width = vertical ? width : 392 + leading;
+                section.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                section.VerticalContentAlignment = vertical ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+                section.Padding = vertical ? new Thickness(inset, 12, inset, 16) : new Thickness(leading, 56, 48, 24);
+            }
+        }
+
+        private void OnBookmarks(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(LibraryPage), LibraryPage.BookmarksView);
         }
 
         private void OnSectionHeaderClick(object sender, HubSectionHeaderClickEventArgs args)

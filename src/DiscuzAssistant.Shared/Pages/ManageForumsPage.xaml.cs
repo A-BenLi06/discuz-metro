@@ -20,7 +20,7 @@ namespace DiscuzAssistant.Pages
         public ManageForumsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
+            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)

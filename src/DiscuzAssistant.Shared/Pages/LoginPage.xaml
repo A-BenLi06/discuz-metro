@@ -4,118 +4,85 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:DiscuzAssistant.Helpers">
 
-    <Grid Background="#1D1D1D">
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WidthStates">
-                <VisualState x:Name="Narrow">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Medium">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Wide">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="HeaderGrid" Margin="100,8,100,6">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,14,20,0">
-                    <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
-                </Button>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
-                    <TextBlock x:Name="HostText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
-                </StackPanel>
+        <Grid x:Name="HeaderGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                <TextBlock x:Name="HostText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
             </StackPanel>
         </Grid>
 
-        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Margin="100,0,100,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="560" HorizontalAlignment="Left" Margin="0,8,0,40">
+        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="560"/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,8,0,40">
 
-                <!-- 已登录卡片 -->
-                <Border x:Name="ProfileCard" Background="#282828" Padding="18,16" Visibility="Collapsed">
-                    <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="48" Height="48" Background="{StaticResource AccentBrush}">
-                                <TextBlock x:Name="AvatarText" FontSize="22" Foreground="White"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="UserNameText" FontSize="19" Foreground="White" />
-                                <TextBlock x:Name="UserGroupText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock x:Name="UserStatsText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,12,0,0" />
-                        <Button Content="退出登录" Margin="0,16,0,0" Click="OnLogout" />
+                    <!-- 已登录卡片 -->
+                    <Border x:Name="ProfileCard" Padding="0,8" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="48" Height="48" Background="{StaticResource AccentBrush}">
+                                    <TextBlock x:Name="AvatarText" FontSize="22" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="UserNameText" FontSize="19" Foreground="White" />
+                                    <TextBlock x:Name="UserGroupText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock x:Name="UserStatsText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,12,0,0" />
+                            <Button Content="退出登录" Margin="0,16,0,0" Click="OnLogout" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel x:Name="DiscourseForm" Visibility="Collapsed">
+                        <TextBlock x:Uid="AuthorizationHint" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <Button x:Uid="AuthorizeButton" Click="OnAuthorize" />
+                        <TextBox x:Name="Payload" x:Uid="Payload" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,14,0,8" />
+                        <Button x:Name="FinishButton" x:Uid="FinishButton" Click="OnFinishAuthorization" IsEnabled="False" />
                     </StackPanel>
-                </Border>
 
-                <StackPanel x:Name="DiscourseForm" Visibility="Collapsed">
-                    <TextBlock x:Uid="AuthorizationHint" TextWrapping="Wrap" Margin="0,0,0,12" />
-                    <Button x:Uid="AuthorizeButton" Click="OnAuthorize" />
-                    <TextBox x:Name="Payload" x:Uid="Payload" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,14,0,8" />
-                    <Button x:Name="FinishButton" x:Uid="FinishButton" Click="OnFinishAuthorization" IsEnabled="False" />
-                </StackPanel>
-
-                <!-- 登录表单 -->
-                <StackPanel x:Name="LoginForm" Visibility="Visible">
-                    <TextBlock Text="使用论坛账号登录，登录状态会随应用保存，下次打开直接可用。"
-                               Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="0,0,0,14" />
-                    <TextBox x:Name="UserBox" Header="用户名 / Email" Style="{StaticResource AppInputStyle}" />
-                    <PasswordBox x:Name="PassBox" Header="密码" Style="{StaticResource AppPasswordStyle}" />
-                    <ComboBox x:Name="QuestionBox" Header="安全提问（没设置就选“无”）" SelectedIndex="0"
-                              SelectionChanged="OnQuestionChanged" Margin="0,0,0,14" MinWidth="320">
-                        <ComboBoxItem Content="无安全提问" />
-                        <ComboBoxItem Content="母亲的名字" />
-                        <ComboBoxItem Content="爷爷的名字" />
-                        <ComboBoxItem Content="父亲出生的城市" />
-                        <ComboBoxItem Content="您其中一位老师的名字" />
-                        <ComboBoxItem Content="您个人计算机的型号" />
-                        <ComboBoxItem Content="您最喜欢的餐馆名称" />
-                        <ComboBoxItem Content="驾驶执照的最后四位数字" />
-                    </ComboBox>
-                    <TextBox x:Name="AnswerBox" Header="提问答案" Style="{StaticResource AppInputStyle}"
-                             Visibility="Collapsed" />
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <Button x:Name="LoginButton" Content="登录" Style="{StaticResource AppPrimaryButtonStyle}"
-                                Click="OnLogin" />
-                        <ProgressRing x:Name="LoginBusy" Width="22" Height="22" Margin="16,0,0,0"
-                                      VerticalAlignment="Center" />
+                    <!-- 登录表单 -->
+                    <StackPanel x:Name="LoginForm" Visibility="Visible">
+                        <TextBlock Text="使用论坛账号登录，登录状态会随应用保存，下次打开直接可用。"
+                                   Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                        <TextBox x:Name="UserBox" Header="用户名 / Email" Style="{StaticResource AppInputStyle}" />
+                        <PasswordBox x:Name="PassBox" Header="密码" Style="{StaticResource AppPasswordStyle}" />
+                        <ComboBox x:Name="QuestionBox" Header="安全提问（没设置就选“无”）" SelectedIndex="0"
+                                  SelectionChanged="OnQuestionChanged" Margin="0,0,0,14" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="无安全提问" />
+                            <ComboBoxItem Content="母亲的名字" />
+                            <ComboBoxItem Content="爷爷的名字" />
+                            <ComboBoxItem Content="父亲出生的城市" />
+                            <ComboBoxItem Content="您其中一位老师的名字" />
+                            <ComboBoxItem Content="您个人计算机的型号" />
+                            <ComboBoxItem Content="您最喜欢的餐馆名称" />
+                            <ComboBoxItem Content="驾驶执照的最后四位数字" />
+                        </ComboBox>
+                        <TextBox x:Name="AnswerBox" Header="提问答案" Style="{StaticResource AppInputStyle}"
+                                 Visibility="Collapsed" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button x:Name="LoginButton" Content="登录" Style="{StaticResource AppPrimaryButtonStyle}"
+                                    Click="OnLogin" />
+                            <ProgressRing x:Name="LoginBusy" Width="22" Height="22" Margin="16,0,0,0"
+                                          VerticalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </Grid>
         </ScrollViewer>
 
         <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />

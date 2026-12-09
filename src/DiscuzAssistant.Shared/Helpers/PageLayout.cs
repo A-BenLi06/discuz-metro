@@ -1,49 +1,22 @@
-using System;
-using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
 namespace DiscuzAssistant.Helpers
 {
-    /// <summary>
-    /// 可变宽度视图状态（windows81-metro-dev skill）：
-    /// Narrow (&lt;500px) / Medium (&lt;1024px) / Wide (≥1024px)。
-    /// 页面 XAML 里声明同名 VisualState（Narrow/Medium/Wide），
-    /// 本辅助按窗口宽度驱动 GoToState，并自动维护 ContentRoot 的边距。
-    /// </summary>
     public static class PageLayout
     {
-        private static void OnSizeChanged(object sender, WindowSizeChangedEventArgs e)
+        public static void Initialize(Page page, FrameworkElement header, FrameworkElement body)
         {
-            var page = ((Window)sender).Content as Page;
-            Apply(page, e.Size.Width);
+            page.SizeChanged += (sender, args) => Apply(args.NewSize.Width, header, body);
+            Apply(Window.Current.Bounds.Width, header, body);
         }
 
-        public static void Initialize(Page page)
+        private static void Apply(double width, FrameworkElement header, FrameworkElement body)
         {
-            if (page == null)
-            {
-                return;
-            }
-            var window = Window.Current;
-            if (window == null)
-            {
-                return;
-            }
-            window.SizeChanged -= OnSizeChanged;
-            window.SizeChanged += OnSizeChanged;
-            page.Loaded += (s, e) => Apply(page, window.Bounds.Width);
-            Apply(page, window.Bounds.Width);
-        }
-
-        private static void Apply(Page page, double width)
-        {
-            if (page == null)
-            {
-                return;
-            }
-            string state = width < 500 ? "Narrow" : (width < 1024 ? "Medium" : "Wide");
-            VisualStateManager.GoToState(page, state, true);
+            var resources = Application.Current.Resources;
+            var size = width < 680 ? "Compact" : width < 1024 ? "Medium" : "Wide";
+            header.Margin = (Thickness)resources[size + "HeaderInset"];
+            body.Margin = (Thickness)resources[size + "BodyInset"];
         }
     }
 }

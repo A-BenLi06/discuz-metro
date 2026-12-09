@@ -4,82 +4,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:DiscuzAssistant.Helpers">
 
-    <Page.Resources>
-        <DataTemplate x:Key="SiteRowTemplate">
-            <Grid Background="Transparent" MinHeight="72">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Rectangle Width="7" Height="48" Margin="0,0,16,0" Fill="{Binding ColorBrush}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Site.Name}" Style="{StaticResource PrimaryItemTextStyle}" FontSize="17" />
-                    <TextBlock Text="{Binding HostText}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,0" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding LoggedInText}" Style="{StaticResource SecondaryItemTextStyle}"
-                           VerticalAlignment="Center" Margin="16,0,0,0" />
-            </Grid>
-        </DataTemplate>
-    </Page.Resources>
 
-    <Grid Background="#1D1D1D">
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WidthStates">
-                <VisualState x:Name="Narrow">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentRoot" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Medium">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentRoot" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Wide">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentRoot" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="HeaderGrid" Margin="100,8,100,6">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,14,20,0">
-                    <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
-                </Button>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="管理论坛" Style="{StaticResource SecondaryPageTitleTextStyle}" />
-                    <TextBlock Text="选择一个论坛后，可在下方命令栏重命名、排序或删除" Style="{StaticResource SecondaryItemTextStyle}"
-                               Margin="2,2,0,0" />
-                </StackPanel>
+        <Grid x:Name="HeaderGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="管理论坛" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                <TextBlock Text="选择一个论坛后，可在下方命令栏重命名、排序或删除" Style="{StaticResource SecondaryItemTextStyle}"
+                           Margin="2,2,0,0" />
             </StackPanel>
         </Grid>
 
-        <Grid x:Name="ContentRoot" Grid.Row="1" Margin="100,0,100,20">
+        <Grid x:Name="ContentRoot" Grid.Row="1">
             <ListView x:Name="TheList" SelectionMode="Single"
-                      ItemTemplate="{StaticResource SiteRowTemplate}"
+                      ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource CommunityRow}"
                       SelectionChanged="OnSelectionChanged">
                 <ListView.ItemContainerTransitions>
                     <TransitionCollection>
@@ -94,11 +40,6 @@
                 <TextBlock Text="回到首页，点击下方命令栏的“添加论坛”。" Style="{StaticResource SecondaryItemTextStyle}"
                            Margin="0,8,0,0" HorizontalAlignment="Center" />
             </StackPanel>
-
-            <TextBlock x:Name="AboutText"
-                       Text="Discuz 论坛助手 1.0 · 基于 Discuz! 手机接口（api/mobile version=4）· 登录状态、论坛列表与首页缓存保存在本机"
-                       Style="{StaticResource SecondaryItemTextStyle}"
-                       VerticalAlignment="Bottom" Margin="0,0,0,14" TextWrapping="Wrap" />
         </Grid>
 
         <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />
@@ -106,11 +47,10 @@
         <!-- 重命名浮层 -->
         <Grid x:Name="RenameLayer" Grid.RowSpan="2" Visibility="Collapsed">
             <Rectangle Fill="#B3000000" />
-            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Background="#242424"
-                    Padding="24,20,24,22" MinWidth="420">
+            <Border VerticalAlignment="Center" HorizontalAlignment="Stretch" MaxWidth="500" Background="{ThemeResource FlyoutBackgroundThemeBrush}"
+                    Padding="24,20,24,22" Margin="16,0">
                 <StackPanel>
                     <TextBlock Text="重命名论坛" Style="{StaticResource SubHeaderTextStyle}" />
-                    <Rectangle Style="{StaticResource AccentBarStyle}" />
                     <TextBox x:Name="RenameBox" Margin="0,14,0,12" Style="{StaticResource AppInputStyle}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="取消" Click="OnRenameCancel" />
@@ -125,11 +65,12 @@
     <Page.BottomAppBar>
         <CommandBar>
             <AppBarButton x:Name="RenameButton" Icon="Rename" Label="重命名" Click="OnRename" IsEnabled="False" />
-            <AppBarButton x:Name="MoveUpButton" Label="上移" Click="OnMoveUp" IsEnabled="False" />
-            <AppBarButton x:Name="MoveDownButton" Label="下移" Click="OnMoveDown" IsEnabled="False" />
+            <AppBarButton Icon="Up" x:Name="MoveUpButton" Label="上移" Click="OnMoveUp" IsEnabled="False" />
+            <AppBarButton Icon="Down" x:Name="MoveDownButton" Label="下移" Click="OnMoveDown" IsEnabled="False" />
             <AppBarButton x:Name="RemoveButton" Icon="Delete" Label="删除" Click="OnRemove" IsEnabled="False" />
-            <AppBarSeparator />
-            <AppBarButton Icon="Delete" Label="清空缓存" Click="OnClearCache" />
+            <CommandBar.SecondaryCommands>
+                <AppBarButton Label="清空缓存" Click="OnClearCache" />
+            </CommandBar.SecondaryCommands>
         </CommandBar>
     </Page.BottomAppBar>
 </Page>

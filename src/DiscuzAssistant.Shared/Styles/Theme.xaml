@@ -2,155 +2,74 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--
-      语义化共享资源（键在两端共用，值可由手机端覆盖）。
-      依据 windows81-metro-dev skill：
-      - 字阶：页标题 56px Segoe UI Light；节标题 26px Light；正文 15px；辅助 12px
-      - 内容优先：去卡片描边，用留白与字重分组
-      - 强调色稀疏、语义化
-    -->
-
     <Color x:Key="AppAccentColor">#2672EC</Color>
-    <SolidColorBrush x:Key="AccentBrush" Color="#2672EC" />
-    <SolidColorBrush x:Key="AppPageBrush" Color="#1D1D1D" />
-    <SolidColorBrush x:Key="AppCardBrush" Color="#262626" />
-    <SolidColorBrush x:Key="SubtleBrush" Color="#8A8A8A" />
-    <SolidColorBrush x:Key="AppDimBrush" Color="#6F6F6F" />
-    <SolidColorBrush x:Key="AppHighlightBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="AppWarningBrush" Color="#F09609" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AppAccentColor}" />
 
     <x:String x:Key="AppName">Discuz 论坛助手</x:String>
 
-    <!-- 页标题：42pt（56px）Segoe UI Light -->
     <Style x:Key="PageTitleTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="56" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />
     </Style>
 
-    <!-- 节标题：20pt（26px）Light -->
     <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="26" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- 次级页标题（40px Light，与返回按钮基线对齐） -->
     <Style x:Key="SecondaryPageTitleTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="40" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />
     </Style>
 
-    <!-- 次级节标题 / 大条目文字 -->
     <Style x:Key="SubHeaderTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiLight" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- 列表主文字 -->
     <Style x:Key="PrimaryItemTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="Foreground" Value="#F1F1F1" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- 可换行的主文字（帖子标题等） -->
     <Style x:Key="PrimaryItemWrapTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="Foreground" Value="#F1F1F1" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="MaxLines" Value="2" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- 辅助元数据 -->
     <Style x:Key="SecondaryItemTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="#8A8A8A" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- 强调色条（页头下的语义标记） -->
-    <Style x:Key="AccentBarStyle" TargetType="Rectangle">
-        <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-        <Setter Property="Height" Value="5" />
-        <Setter Property="Width" Value="60" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="Margin" Value="2,8,0,0" />
-    </Style>
-
-    <!-- 标准返回按钮（Win8.1 圆形样式，与页标题基线对齐） -->
     <Style x:Key="NavigationBackButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="40" />
-        <Setter Property="Height" Value="40" />
-        <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="BorderBrush" Value="#FFFFFFFF" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="#FFFFFFFF" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Circle"
-                                                                       Storyboard.TargetProperty="Background">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="#33FFFFFF" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Circle"
-                                                                       Storyboard.TargetProperty="Background">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="#66FFFFFF" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="ContentPresenter"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0.35" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Circle"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="20" />
-                        <ContentPresenter x:Name="ContentPresenter"
-                                          Content="{TemplateBinding Content}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Content" Value="←" />
     </Style>
 
-    <!-- 内容页根边距（视觉状态会覆盖为窄边距） -->
-    <Thickness x:Key="WidePageMargin">100,0,100,0</Thickness>
-    <Thickness x:Key="MediumPageMargin">48,0,48,0</Thickness>
-    <Thickness x:Key="NarrowPageMargin">20,0,20,0</Thickness>
 
-    <!-- 列表项容器：全宽、零装饰 -->
+    <Thickness x:Key="WideHeaderInset">56,34,64,24</Thickness>
+    <Thickness x:Key="WideBodyInset">120,0,64,20</Thickness>
+    <Thickness x:Key="MediumHeaderInset">24,22,36,18</Thickness>
+    <Thickness x:Key="MediumBodyInset">88,0,36,16</Thickness>
+    <Thickness x:Key="CompactHeaderInset">16,12,16,12</Thickness>
+    <Thickness x:Key="CompactBodyInset">20,0,20,12</Thickness>
+
     <Style x:Key="AppListItemStyle" TargetType="ListViewItem">
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="0" />
@@ -158,26 +77,55 @@
         <Setter Property="MinHeight" Value="0" />
     </Style>
 
-    <!-- 表单输入 -->
+    <SolidColorBrush x:Key="SavedTileBrush" Color="#00766F"/>
+    <DataTemplate x:Key="CommunityRow">
+        <Grid MinHeight="68" Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Height="46" Width="46" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock Text="{Binding Initial}" FontSize="22" Foreground="White"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Site.Name}" Style="{StaticResource SubHeaderTextStyle}"/>
+                <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}"/>
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="BoardPreview">
+        <Grid MinHeight="60" Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource PrimaryItemTextStyle}"/>
+                <TextBlock Text="{Binding Stats}" Style="{StaticResource SecondaryItemTextStyle}"/>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding TodayText}" Visibility="{Binding TodayVisibility}"
+                       VerticalAlignment="Center" Margin="12,0,0,0" Style="{StaticResource SecondaryItemTextStyle}"/>
+        </Grid>
+    </DataTemplate>
+
     <Style x:Key="AppInputStyle" TargetType="TextBox">
         <Setter Property="Margin" Value="0,4,0,14" />
         <Setter Property="Padding" Value="10,8" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="17" />
     </Style>
 
     <Style x:Key="AppPasswordStyle" TargetType="PasswordBox">
         <Setter Property="Margin" Value="0,4,0,14" />
         <Setter Property="Padding" Value="10,8" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="17" />
     </Style>
 
-    <!-- 主按钮 -->
     <Style x:Key="AppPrimaryButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#2672EC" />
+        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="24,11" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="17" />
     </Style>
 
+    <Style x:Key="ReadingTitleTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SecondaryPageTitleTextStyle}">
+        <Setter Property="FontSize" Value="32"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="MaxLines" Value="2"/>
+    </Style>
 </ResourceDictionary>

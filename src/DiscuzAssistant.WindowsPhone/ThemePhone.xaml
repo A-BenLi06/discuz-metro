@@ -6,7 +6,7 @@
     <Style x:Key="PageTitleTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="36" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />
     </Style>
@@ -14,7 +14,7 @@
     <Style x:Key="SecondaryPageTitleTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />
     </Style>
@@ -22,12 +22,22 @@
     <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{ThemeResource ApplicationForegroundThemeBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <Thickness x:Key="WidePageMargin">16,0,16,0</Thickness>
-    <Thickness x:Key="MediumPageMargin">16,0,16,0</Thickness>
-    <Thickness x:Key="NarrowPageMargin">16,0,16,0</Thickness>
-
+    <Style x:Key="NavigationBackButtonStyle" TargetType="Button">
+        <Setter Property="Visibility" Value="Collapsed" />
+    </Style>
+    <Thickness x:Key="CompactHeaderInset">16,14,16,12</Thickness>
+    <Thickness x:Key="CompactBodyInset">16,0,16,8</Thickness>
+    <Thickness x:Key="MediumHeaderInset">16,14,16,12</Thickness>
+    <Thickness x:Key="MediumBodyInset">16,0,16,8</Thickness>
+    <Thickness x:Key="WideHeaderInset">16,14,16,12</Thickness>
+    <Thickness x:Key="WideBodyInset">16,0,16,8</Thickness>
+    <Style x:Key="ReadingTitleTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SecondaryPageTitleTextStyle}">
+        <Setter Property="FontSize" Value="25"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="MaxLines" Value="2"/>
+    </Style>
 </ResourceDictionary>

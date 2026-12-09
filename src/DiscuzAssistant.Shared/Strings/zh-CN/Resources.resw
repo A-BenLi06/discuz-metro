@@ -32,4 +32,23 @@
   <data name="AboutSummary.Text" xml:space="preserve"><value>集中浏览 Discuz! X 和 Discourse 论坛，搜索主题、收藏帖子，也可登录后参与讨论。</value></data>
   <data name="AboutNetwork.Text" xml:space="preserve"><value>Discuz! X 需要开启手机接口。需要浏览器验证的站点可能限制应用访问。使用本机代理时，请检查 Windows 应用容器的网络设置。</value></data>
   <data name="DuplicateSite" xml:space="preserve"><value>这个论坛已经在列表里了。</value></data>
+  <data name="MyForums" xml:space="preserve"><value>我的论坛</value></data>
+  <data name="ForumPivot.Header" xml:space="preserve"><value>我的论坛</value></data>
+  <data name="LatestTileTitle.Text" xml:space="preserve"><value>最新主题</value></data>
+  <data name="SavedTileTitle.Text" xml:space="preserve"><value>我的收藏</value></data>
+  <data name="LatestTile.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>最新主题</value></data>
+  <data name="SavedTile.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>我的收藏</value></data>
+  <data name="PageBack.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>返回</value></data>
+  <data name="AddSiteLink.Content" xml:space="preserve"><value>添加论坛</value></data>
+  <data name="LatestCommand.Label" xml:space="preserve"><value>最新主题</value></data>
+  <data name="SavedCommand.Label" xml:space="preserve"><value>我的收藏</value></data>
+  <data name="TopicCount" xml:space="preserve"><value>{0} 个主题</value></data>
+  <data name="EmptyBoardsHint.Text" xml:space="preserve"><value>请刷新或检查当前账号的版块访问权限。</value></data>
+  <data name="NoBookmarks" xml:space="preserve"><value>还没有收藏。在阅读页的命令栏中选择“收藏主题”，即可在这里找到它。</value></data>
+  <data name="NoSearchResults" xml:space="preserve"><value>没有找到匹配的主题。</value></data>
+  <data name="NoLatestTopics" xml:space="preserve"><value>暂无可显示的最新主题。</value></data>
+  <data name="ForumPresets.Header" xml:space="preserve"><value>常用论坛</value></data>
+  <data name="ForumPresets.PlaceholderText" xml:space="preserve"><value>选择预设，或在下方输入地址</value></data>
+  <data name="AllBoards.Content" xml:space="preserve"><value>全部板块</value></data>
+  <data name="ForumTopicSummary" xml:space="preserve"><value>{0} 个主题</value></data>
 </root>

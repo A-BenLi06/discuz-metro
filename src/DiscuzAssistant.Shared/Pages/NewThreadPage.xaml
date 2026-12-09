@@ -4,70 +4,37 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:DiscuzAssistant.Helpers">
 
-    <Grid Background="#1D1D1D">
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WidthStates">
-                <VisualState x:Name="Narrow">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource NarrowPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Medium">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource MediumPageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-                <VisualState x:Name="Wide">
-                    <Storyboard>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HeaderGrid" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentScroll" Storyboard.TargetProperty="Margin">
-                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource WidePageMargin}" />
-                        </ObjectAnimationUsingKeyFrames>
-                    </Storyboard>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="HeaderGrid" Margin="100,8,100,6">
-            <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,14,20,0">
-                    <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
-                </Button>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="发新帖" Style="{StaticResource SecondaryPageTitleTextStyle}" />
-                    <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
-                </StackPanel>
-                <ProgressRing x:Name="SendBusy" Width="22" Height="22" Margin="20,14,0,0" VerticalAlignment="Center" />
+        <Grid x:Name="HeaderGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="发新帖" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
             </StackPanel>
+            <ProgressRing Grid.Column="2" x:Name="SendBusy" Width="22" Height="22" Margin="20,14,0,0" VerticalAlignment="Center" />
         </Grid>
 
-        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Margin="100,0,100,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,8,0,40">
-                <TextBox x:Name="SubjectBox" Header="标题" Style="{StaticResource AppInputStyle}" MaxLength="80" />
-                <TextBox x:Name="MessageBox2" Header="正文" Height="280" AcceptsReturn="True" TextWrapping="Wrap"
-                         Margin="0,4,0,14" FontSize="15" />
-                <Button x:Name="PostButton" Content="发表主题" Style="{StaticResource AppPrimaryButtonStyle}"
-                        Click="OnPost" HorizontalAlignment="Left" />
-                <TextBlock Text="需要该论坛的发帖权限；部分板块可能仅限特定用户组。"
-                           Style="{StaticResource SecondaryItemTextStyle}" Margin="0,16,0,0" />
-            </StackPanel>
+        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="760"/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,8,0,40">
+                    <TextBox x:Name="SubjectBox" Header="标题" Style="{StaticResource AppInputStyle}" MaxLength="80" />
+                    <TextBox x:Name="MessageBox2" Header="正文" Height="280" AcceptsReturn="True" TextWrapping="Wrap"
+                             Margin="0,4,0,14" FontSize="15" />
+                    <Button x:Name="PostButton" Content="发表主题" Style="{StaticResource AppPrimaryButtonStyle}"
+                            Click="OnPost" HorizontalAlignment="Left" />
+                    <TextBlock Text="需要该论坛的发帖权限；部分板块可能仅限特定用户组。"
+                               Style="{StaticResource SecondaryItemTextStyle}" Margin="0,16,0,0" />
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
 
         <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />

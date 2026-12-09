@@ -7,7 +7,7 @@ namespace DiscuzAssistant.Models
     /// </summary>
     public class PostItem
     {
-        public string Byline { get { return "#" + Floor + "   " + Author + "   " + Helpers.TimeFmt.Relative(Time); } }
+        public string FloorLabel { get { return "#" + Floor + "   " + Helpers.TimeFmt.Relative(Time); } }
 
         public string Pid { get; set; }
 

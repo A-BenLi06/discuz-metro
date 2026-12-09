@@ -1,36 +1,48 @@
 <Page x:Class="DiscuzAssistant.Pages.LibraryPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" NavigationCacheMode="Enabled">
-    <Grid Margin="24,18,24,8" MaxWidth="1120">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <StackPanel Orientation="Horizontal">
-            <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Content="&#xE072;" FontFamily="Segoe UI Symbol"/>
-            <TextBlock x:Uid="LibraryTitle" Style="{StaticResource SectionHeaderTextStyle}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-        </StackPanel>
-        <Grid Grid.Row="1" Margin="0,12,0,8">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBox x:Name="Query" x:Uid="LibraryQuery" KeyDown="OnKey" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" x:Uid="SearchButton" Margin="8,0,0,0" Click="OnSearch"/>
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" NavigationCacheMode="Enabled">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid x:Name="HeaderGrid">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack"/>
+            <TextBlock x:Name="TitleText" Grid.Column="1" Style="{StaticResource SecondaryPageTitleTextStyle}" VerticalAlignment="Center"/>
         </Grid>
-        <StackPanel Grid.Row="2">
-            <StackPanel Orientation="Horizontal">
-                <Button x:Uid="LatestButton" Click="OnLatest"/><Button x:Uid="BookmarksButton" Click="OnSaved" Margin="8,0,0,0"/>
-                <ProgressRing x:Name="Busy" Width="24" Height="24" Margin="12,0,0,0"/>
-            </StackPanel>
-            <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
-                <TextBlock x:Name="Status" TextWrapping="Wrap" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,8,0,0"/>
-            </ScrollViewer>
-        </StackPanel>
-        <ListView x:Name="Results" Grid.Row="3" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen">
-            <ListView.ItemTemplate><DataTemplate>
-                <StackPanel Margin="0,8">
-                    <TextBlock Text="{Binding Subject}" TextWrapping="Wrap" Style="{StaticResource PrimaryItemTextStyle}"/>
-                    <TextBlock Text="{Binding ForumName}" Style="{StaticResource SecondaryItemTextStyle}"/>
-                </StackPanel>
-            </DataTemplate></ListView.ItemTemplate>
-        </ListView>
+        <Grid x:Name="ContentRoot" Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="900"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/>
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="Query" x:Uid="LibraryQuery" KeyDown="OnKey" VerticalAlignment="Center"/>
+                <Button x:Uid="SearchButton" Grid.Column="1" Margin="8,0,0,0" Click="OnSearch" Style="{StaticResource AppPrimaryButtonStyle}"/>
+            </Grid>
+            <Grid Grid.Row="1" Margin="0,12,0,6">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed"/>
+                <ScrollViewer Grid.Row="1" MaxHeight="96" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="Status" TextWrapping="Wrap" Style="{StaticResource SecondaryItemTextStyle}"/>
+                </ScrollViewer>
+            </Grid>
+            <ListView x:Name="Results" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen"
+                      ItemContainerStyle="{StaticResource AppListItemStyle}">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,8,0,12">
+                            <TextBlock Text="{Binding Subject}" Style="{StaticResource PrimaryItemWrapTextStyle}"/>
+                            <TextBlock Text="{Binding ForumName}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
     </Grid>
+    <Page.BottomAppBar>
+        <CommandBar>
+            <AppBarButton x:Uid="LatestCommand" Icon="Read" Click="OnLatest"/>
+            <AppBarButton x:Uid="SavedCommand" Icon="Favorite" Click="OnSaved"/>
+        </CommandBar>
+    </Page.BottomAppBar>
 </Page>

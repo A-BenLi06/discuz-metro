@@ -27,7 +27,7 @@ namespace DiscuzAssistant.Pages
         public ThreadsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
+            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)

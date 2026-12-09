@@ -25,7 +25,7 @@ namespace DiscuzAssistant.Pages
         public BoardsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
+            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)

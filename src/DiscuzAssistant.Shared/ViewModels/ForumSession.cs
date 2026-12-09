@@ -81,13 +81,20 @@ namespace DiscuzAssistant.ViewModels
         public bool LoggedIn
         {
             get { return _loggedIn && (!(Api is DiscourseApi) || ((DiscourseApi)Api).HasKey); }
-            private set { Set(ref _loggedIn, value); Raise("LoggedInText"); }
+            private set { Set(ref _loggedIn, value); Raise("LoggedInText"); Raise("AccountSummary"); }
         }
 
         public string LoggedInText
         {
             get { return LoggedIn ? "已登录 " + (_profile != null ? _profile.Username : "") : "未登录"; }
         }
+
+        public string Initial
+        {
+            get { return System.Globalization.StringInfo.GetNextTextElement(Site.Name.Length == 0 ? Site.Host : Site.Name); }
+        }
+
+        public string AccountSummary { get { return Site.Host + " · " + LoggedInText; } }
 
         public string HostText
         {
@@ -104,6 +111,8 @@ namespace DiscuzAssistant.ViewModels
                 {
                     return "";
                 }
+                if (Site.Engine == ForumEngine.Discourse)
+                    return string.Format(Strings.Get("ForumTopicSummary"), threads);
                 return string.Format("今日 {0} 帖 · 主题 {1}", today, threads);
             }
         }
@@ -231,7 +240,7 @@ namespace DiscuzAssistant.ViewModels
                     SiteStateStore.Clear(Host);
                 }
             }
-            Raise("LoggedInText");
+            Raise("LoggedInText"); Raise("AccountSummary");
         }
 
         /// <summary>登录成功后调用。</summary>

@@ -49,32 +49,22 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             foreach (var s in AppState.Sessions)
             {
                 var session = s;
-                var list = new ListView
-                {
-                    // WP8.1 的枚举投影没有 SelectionMode.None；Single + IsItemClickEnabled 行为一致
-                    SelectionMode = global::Windows.UI.Xaml.Controls.ListViewSelectionMode.Single,
-                    IsItemClickEnabled = true,
-                    ItemTemplate = (DataTemplate)Resources["BoardRowTemplate"],
-                    Margin = new Thickness(0, 4, 0, 0)
-                };
-                list.SetBinding(ListView.ItemsSourceProperty,
-                    new Windows.UI.Xaml.Data.Binding { Source = session, Path = new Windows.UI.Xaml.PropertyPath("Boards") });
-                list.DataContext = session;
-                list.ItemClick += OnBoardClick;
-
                 var pivot = new PivotItem
                 {
-                    Header = new TextBlock
-                    {
-                        Text = session.Site.Name,
-                        FontSize = 22,
-                        FontWeight = Windows.UI.Text.FontWeights.Light
-                    },
-                    Content = list,
+                    Header = session.Site.Name,
+                    Content = session,
+                    ContentTemplate = (DataTemplate)Resources["ForumPivotTemplate"],
                     Tag = session.Host
                 };
                 ThePivot.Items.Add(pivot);
             }
+        }
+
+        private void OnAllBoards(object sender, RoutedEventArgs e)
+        {
+            var key = ((FrameworkElement)sender).Tag as string;
+            if (key != null)
+                Nav.Go(typeof(DiscuzAssistant.Pages.BoardsPage), new SiteNavArgs { Host = key });
         }
 
         private void OnBoardClick(object sender, ItemClickEventArgs e)

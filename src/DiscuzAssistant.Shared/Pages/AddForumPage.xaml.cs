@@ -37,7 +37,7 @@ namespace DiscuzAssistant.Pages
         public AddForumPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
+            PageLayout.Initialize(this, HeaderGrid, ContentScroll);
             SuggestionList.ItemsSource = Suggestions;
         }
 
@@ -68,10 +68,9 @@ namespace DiscuzAssistant.Pages
             }
         }
 
-        private void OnSuggestion(object sender, RoutedEventArgs e)
+        private void OnSuggestion(object sender, SelectionChangedEventArgs e)
         {
-            var button = sender as Button;
-            var suggestion = button != null ? button.DataContext as SuggestionItem : null;
+            var suggestion = ((ComboBox)sender).SelectedItem as SuggestionItem;
             if (suggestion != null)
             {
                 UrlBox.Text = suggestion.Url;

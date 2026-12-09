@@ -4,41 +4,31 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Page.Resources>
-        <!-- 我的论坛（单列密度：标题 + 一行元数据） -->
-        <DataTemplate x:Key="OverviewRowTemplate">
-            <StackPanel Background="Transparent" Margin="0,0,0,14">
-                <TextBlock Text="{Binding Site.Name}" FontSize="22" FontWeight="Light" Foreground="#FFFFFF"
-                           TextTrimming="CharacterEllipsis" />
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <Rectangle Width="10" Height="10" Fill="{Binding ColorBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding LoggedInText}" Style="{StaticResource SecondaryItemTextStyle}"
-                               Margin="6,0,0,0" />
+        <DataTemplate x:Key="ForumPivotTemplate">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <StackPanel>
+                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}"/>
+                    <TextBlock Text="{Binding Status}" Visibility="{Binding StatusVisibility}" TextWrapping="Wrap"
+                               Style="{StaticResource SecondaryItemTextStyle}"/>
                 </StackPanel>
-            </StackPanel>
-        </DataTemplate>
-
-        <!-- 板块行（单列，隐藏重元数据） -->
-        <DataTemplate x:Key="BoardRowTemplate">
-            <StackPanel Background="Transparent" MinHeight="52">
-                <TextBlock Text="{Binding DisplayName}" FontSize="19" Foreground="#F1F1F1"
-                           TextTrimming="CharacterEllipsis" />
-                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                    <TextBlock Text="{Binding Stats}" Style="{StaticResource SecondaryItemTextStyle}" />
-                    <Border Background="{StaticResource AppWarningBrush}" Padding="5,1" Margin="10,0,0,0"
-                            Visibility="{Binding TodayVisibility}">
-                        <TextBlock Text="{Binding TodayText}" FontSize="10" Foreground="White" />
-                    </Border>
-                </StackPanel>
-            </StackPanel>
+                <ListView Grid.Row="1" ItemsSource="{Binding BoardTiles}" ItemClick="OnBoardClick"
+                          IsItemClickEnabled="True" SelectionMode="None" ItemTemplate="{StaticResource BoardPreview}"
+                          ItemContainerStyle="{StaticResource AppListItemStyle}">
+                    <ListView.Footer>
+                        <HyperlinkButton x:Uid="AllBoards" Click="OnAllBoards" Tag="{Binding Host}"/>
+                    </ListView.Footer>
+                </ListView>
+            </Grid>
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Background="#1D1D1D">
-        <Pivot x:Name="ThePivot" Title="论坛助手">
-            <PivotItem x:Name="OverviewPivot" Header="我的论坛">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Pivot x:Name="ThePivot" Title="{StaticResource AppName}">
+            <PivotItem x:Name="OverviewPivot" x:Uid="ForumPivot">
                 <ListView x:Name="OverviewList"
                           SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSiteClick"
-                          ItemTemplate="{StaticResource OverviewRowTemplate}"
+                          ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource CommunityRow}"
                           Margin="0,4,0,0">
                     <ListView.ItemContainerTransitions>
                         <TransitionCollection>

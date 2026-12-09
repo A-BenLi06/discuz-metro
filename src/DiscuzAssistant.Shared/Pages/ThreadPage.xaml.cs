@@ -29,8 +29,8 @@ namespace DiscuzAssistant.Pages
         public ThreadPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this);
-            BookmarkButton.Content = Strings.Get("AddBookmark");
+            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
+            BookmarkButton.Label = Strings.Get("AddBookmark");
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -66,7 +66,7 @@ namespace DiscuzAssistant.Pages
                 Posts.ItemsSource = detail.Posts;
                 if (detail.Posts.Count > 0) Posts.ScrollIntoView(detail.Posts[0]);
                 var saved = (await BookmarkStore.ListAsync()).Any(b => b.Host == _session.Site.Id && b.Tid == _args.Tid);
-                BookmarkButton.Content = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
+                BookmarkButton.Label = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
                 BookmarkButton.IsEnabled = true;
 
                 if (!string.IsNullOrEmpty(detail.Subject))
@@ -163,7 +163,7 @@ namespace DiscuzAssistant.Pages
             try
             {
                 var saved = await BookmarkStore.ToggleAsync(_session.Site.Id, _args.Tid, TitleText.Text);
-                BookmarkButton.Content = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
+                BookmarkButton.Label = Strings.Get(saved ? "RemoveBookmark" : "AddBookmark");
             }
             catch (Exception ex) { ErrorBar.Show(ex.Message); }
             finally { BookmarkButton.IsEnabled = true; }

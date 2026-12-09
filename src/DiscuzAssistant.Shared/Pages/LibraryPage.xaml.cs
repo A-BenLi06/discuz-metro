@@ -16,19 +16,24 @@ namespace DiscuzAssistant.Pages
 {
     public sealed partial class LibraryPage : Page
     {
+        public const string BookmarksView = "bookmarks";
         private enum View { Latest, Search, Saved }
         private View _view;
         private int _generation;
         private string _query = "";
 
-        public LibraryPage() { InitializeComponent(); }
+        public LibraryPage()
+        {
+            InitializeComponent();
+            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
+        }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
             if (e.NavigationMode == NavigationMode.New)
             {
-                _view = View.Latest;
+                _view = e.Parameter as string == BookmarksView ? View.Saved : View.Latest;
                 Query.Text = "";
             }
             await LoadAsync(_view);
@@ -49,9 +54,10 @@ namespace DiscuzAssistant.Pages
             var results = new List<ThreadItem>();
             var errors = new List<string>();
             var label = Strings.Get(view == View.Latest ? "LatestTitle" : view == View.Search ? "SearchTitle" : "BookmarksTitle");
-            Status.Text = label;
+            TitleText.Text = label;
+            Status.Text = "";
             Results.ItemsSource = null;
-            Busy.IsActive = true;
+            Busy.Visibility = Visibility.Visible;
             try
             {
                 if (view == View.Saved)
@@ -87,11 +93,14 @@ namespace DiscuzAssistant.Pages
                 }
                 if (generation != _generation) return;
                 Results.ItemsSource = view == View.Saved ? results : results.OrderByDescending(t => t.Dateline).ToList();
-                Status.Text = label + " · " + results.Count +
+                string summary = results.Count == 0 && errors.Count == 0
+                    ? Strings.Get(view == View.Saved ? "NoBookmarks" : view == View.Search ? "NoSearchResults" : "NoLatestTopics")
+                    : string.Format(Strings.Get("TopicCount"), results.Count);
+                Status.Text = summary +
                     (errors.Count > 0 ? "\n" + string.Join("\n", errors) : "");
             }
             catch (Exception ex) { if (generation == _generation) Status.Text = ex.Message; }
-            finally { if (generation == _generation) Busy.IsActive = false; }
+            finally { if (generation == _generation) Busy.Visibility = Visibility.Collapsed; }
         }
 
         private async void OnSearch(object sender, RoutedEventArgs e)
