@@ -1,0 +1,80 @@
+<Page
+    x:Class="DiscuzAssistant.Pages.ThreadsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:DiscuzAssistant.Helpers">
+
+    <Page.Resources>
+        <DataTemplate x:Key="ThreadRowTemplate">
+            <Grid Background="Transparent" MinHeight="68" Margin="0,0,0,2">
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="{StaticResource AppWarningBrush}" Padding="6,2" Margin="0,0,10,0"
+                                Visibility="{Binding BadgeVisibility}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Badge}" FontSize="11" Foreground="White" />
+                        </Border>
+                        <TextBlock Text="{Binding Subject}" Style="{StaticResource PrimaryItemWrapTextStyle}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Meta}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="#1D1D1D">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="HeaderGrid" Margin="100,8,100,6">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" Margin="0,14,20,0">
+                    <TextBlock Text="&#xE072;" FontFamily="Segoe UI Symbol" FontSize="20" />
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                    <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
+                </StackPanel>
+                <ProgressRing x:Name="Busy" Width="28" Height="28" Margin="20,14,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="ContentRoot" Grid.Row="1" Margin="100,0,100,20">
+            <ListView x:Name="TheList"
+                      SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnThreadClick"
+                      ItemTemplate="{StaticResource ThreadRowTemplate}">
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection>
+                        <AddDeleteThemeTransition />
+                        <ContentThemeTransition />
+                    </TransitionCollection>
+                </ListView.ItemContainerTransitions>
+            </ListView>
+
+            <StackPanel x:Name="LoadingPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ProgressRing Width="48" Height="48" IsActive="True" />
+                <TextBlock Text="正在加载帖子…" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,14,0,0"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="EmptyTitle" Text="这个板块还没有帖子" Style="{StaticResource SubHeaderTextStyle}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="打开下方命令栏刷新，或稍后再试。" Style="{StaticResource SecondaryItemTextStyle}"
+                           Margin="0,8,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />
+    </Grid>
+
+    <Page.BottomAppBar>
+        <CommandBar>
+            <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
+            <AppBarButton x:Name="NewThreadButton" Icon="Edit" Label="发帖" Click="OnNewThread" />
+            <AppBarButton x:Name="LoginButton" Icon="Contact" Label="登录" Click="OnLogin" />
+        </CommandBar>
+    </Page.BottomAppBar>
+</Page>

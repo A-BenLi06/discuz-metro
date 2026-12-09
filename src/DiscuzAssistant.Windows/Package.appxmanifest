@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest">
+  <Identity Name="DiscuzAssistantMetro" Publisher="CN=DiscuzAssistant" Version="1.0.0.0" />
+  <Properties>
+    <DisplayName>Discuz 论坛助手</DisplayName>
+    <PublisherDisplayName>DiscuzAssistant</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Prerequisites>
+    <OSMinVersion>6.3.0</OSMinVersion>
+    <OSMaxVersionTested>6.3.0</OSMaxVersionTested>
+  </Prerequisites>
+  <Resources>
+    <Resource Language="zh-CN" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DiscuzAssistant.Windows.App">
+      <m2:VisualElements DisplayName="Discuz 论坛助手" Square150x150Logo="Assets\Logo.png" Square30x30Logo="Assets\SmallLogo.png" Description="多论坛聚合的 Discuz! 论坛助手" ForegroundText="light" BackgroundColor="#1d1d1d">
+        <m2:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1d1d1d" />
+      </m2:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
+  </Capabilities>
+</Package>

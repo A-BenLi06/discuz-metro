@@ -1,0 +1,10 @@
+.vs/
+bin/
+obj/
+AppPackages/
+build/
+dist/
+*.pfx
+*.user
+*.bak
+UpgradeLog*.htm

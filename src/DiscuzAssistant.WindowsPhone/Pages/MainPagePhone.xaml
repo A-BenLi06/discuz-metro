@@ -1,0 +1,63 @@
+<Page
+    x:Class="DiscuzAssistant.WindowsPhone.Pages.MainPagePhone"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Page.Resources>
+        <!-- 我的论坛（单列密度：标题 + 一行元数据） -->
+        <DataTemplate x:Key="OverviewRowTemplate">
+            <StackPanel Background="Transparent" Margin="0,0,0,14">
+                <TextBlock Text="{Binding Site.Name}" FontSize="22" FontWeight="Light" Foreground="#FFFFFF"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Rectangle Width="10" Height="10" Fill="{Binding ColorBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding LoggedInText}" Style="{StaticResource SecondaryItemTextStyle}"
+                               Margin="6,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 板块行（单列，隐藏重元数据） -->
+        <DataTemplate x:Key="BoardRowTemplate">
+            <StackPanel Background="Transparent" MinHeight="52">
+                <TextBlock Text="{Binding DisplayName}" FontSize="19" Foreground="#F1F1F1"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                    <TextBlock Text="{Binding Stats}" Style="{StaticResource SecondaryItemTextStyle}" />
+                    <Border Background="{StaticResource AppWarningBrush}" Padding="5,1" Margin="10,0,0,0"
+                            Visibility="{Binding TodayVisibility}">
+                        <TextBlock Text="{Binding TodayText}" FontSize="10" Foreground="White" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="#1D1D1D">
+        <Pivot x:Name="ThePivot" Title="论坛助手">
+            <PivotItem x:Name="OverviewPivot" Header="我的论坛">
+                <ListView x:Name="OverviewList"
+                          SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSiteClick"
+                          ItemTemplate="{StaticResource OverviewRowTemplate}"
+                          Margin="0,4,0,0">
+                    <ListView.ItemContainerTransitions>
+                        <TransitionCollection>
+                            <AddDeleteThemeTransition />
+                            <ContentThemeTransition />
+                        </TransitionCollection>
+                    </ListView.ItemContainerTransitions>
+                </ListView>
+            </PivotItem>
+        </Pivot>
+    </Grid>
+
+    <Page.BottomAppBar>
+        <CommandBar>
+            <AppBarButton Icon="Add" Label="添加论坛" Click="OnAddForum" />
+            <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
+            <CommandBar.SecondaryCommands>
+                <AppBarButton Label="管理论坛" Click="OnManage" />
+            </CommandBar.SecondaryCommands>
+        </CommandBar>
+    </Page.BottomAppBar>
+</Page>

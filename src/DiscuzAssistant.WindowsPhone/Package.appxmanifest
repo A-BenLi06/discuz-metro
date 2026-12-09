@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
+  <Identity Name="DiscuzAssistantMetro" Publisher="CN=DiscuzAssistant" Version="1.0.0.0" />
+  <mp:PhoneIdentity PhoneProductId="B0C1D2E3-4F50-4A61-8273-9C8D7E6F5A4B" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
+  <Properties>
+    <DisplayName>Discuz 论坛助手</DisplayName>
+    <PublisherDisplayName>DiscuzAssistant</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Prerequisites>
+    <OSMinVersion>6.3.1</OSMinVersion>
+    <OSMaxVersionTested>6.3.1</OSMaxVersionTested>
+  </Prerequisites>
+  <Resources>
+    <Resource Language="zh-CN" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DiscuzAssistant.WindowsPhone.App">
+      <m2:VisualElements DisplayName="Discuz 论坛助手" Square150x150Logo="Assets\Logo.png" Square30x30Logo="Assets\SmallLogo.png" Description="多论坛聚合的 Discuz! 论坛助手" ForegroundText="light" BackgroundColor="#1d1d1d">
+        <m2:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1d1d1d" />
+      </m2:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
+  </Capabilities>
+</Package>

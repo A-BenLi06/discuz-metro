@@ -1,0 +1,25 @@
+<SettingsFlyout
+    x:Class="DiscuzAssistant.Windows.AboutFlyout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="关于"
+    Width="360"
+    HeaderBackground="#2672EC">
+
+    <StackPanel Margin="16,4,16,24">
+        <TextBlock Text="Discuz 论坛助手" Style="{StaticResource SubHeaderTextStyle}" />
+        <TextBlock Text="版本 1.0.0 · Windows 8.1" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,16" />
+
+        <TextBlock Text="这是什么" Style="{StaticResource SubHeaderTextStyle}" FontSize="17" Margin="0,0,0,6" />
+        <TextBlock TextWrapping="Wrap" Style="{StaticResource PrimaryItemTextStyle}" FontSize="14"
+                   Text="把多个 Discuz! 论坛归中到一起浏览：登录状态随应用保存，接口取 JSON 本地排版，比网页版更轻快。" />
+
+        <TextBlock Text="网络说明" Style="{StaticResource SubHeaderTextStyle}" FontSize="17" Margin="0,16,0,6" />
+        <TextBlock TextWrapping="Wrap" Style="{StaticResource PrimaryItemTextStyle}" FontSize="14"
+                   Text="论坛需要开启 Discuz! 手机接口。若你的系统代理指向 127.0.0.1（Clash/v2rayN 等），Windows 应用隔离会阻止本机回环访问——运行 tools\fix-network.ps1 授予回环豁免，或使用时暂时关闭系统代理。" />
+
+        <Button Content="清空全部论坛缓存" Margin="0,24,0,0" HorizontalAlignment="Left" Click="OnClearCache" />
+        <TextBlock x:Name="DoneText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,8,0,0"
+                   Visibility="Collapsed" Text="缓存已清空。" />
+    </StackPanel>
+</SettingsFlyout>
