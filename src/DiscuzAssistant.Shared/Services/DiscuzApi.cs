@@ -240,14 +240,26 @@ namespace DiscuzAssistant.Services
             }
             foreach (var b in boards)
             {
+                if (b.IsGroup) continue;
                 var depth = 0;
                 var p = b.ParentFid;
+                string categoryName = null;
                 while (!string.IsNullOrEmpty(p) && byId.ContainsKey(p) && depth < 4)
                 {
+                    var parent = byId[p];
+                    if (string.IsNullOrEmpty(categoryName))
+                    {
+                        categoryName = parent.Name;
+                    }
+                    if (parent.IsGroup)
+                    {
+                        break;
+                    }
                     depth++;
-                    p = byId[p].ParentFid;
+                    p = parent.ParentFid;
                 }
                 b.Depth = depth;
+                b.CategoryName = categoryName;
             }
             return boards;
         }

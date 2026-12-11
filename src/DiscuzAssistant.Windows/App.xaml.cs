@@ -1,4 +1,5 @@
 using System;
+using DiscuzAssistant.Helpers;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.ApplicationSettings;
@@ -25,9 +26,10 @@ namespace DiscuzAssistant.Windows
             if (rootFrame == null)
             {
                 rootFrame = new Frame();
-                rootFrame.CacheSize = 4;
+                rootFrame.CacheSize = 10;
                 Window.Current.Content = rootFrame;
                 SettingsPane.GetForCurrentView().CommandsRequested += OnCommandsRequested;
+                MetroTopNav.OpenSettingsFlyout = () => new PreferencesFlyout().ShowIndependent();
             }
 
             if (rootFrame.Content == null)
@@ -39,10 +41,20 @@ namespace DiscuzAssistant.Windows
             }
 
             Window.Current.Activate();
+            AppShortcuts.AttachWindow();
+
+            if (!string.IsNullOrEmpty(e.Arguments))
+            {
+                var ignored = SecondaryTiles.HandleLaunchArgumentsAsync(e.Arguments);
+            }
         }
 
         private void OnCommandsRequested(SettingsPane sender, SettingsPaneCommandsRequestedEventArgs args)
         {
+            args.Request.ApplicationCommands.Add(new SettingsCommand("reading", "阅读与显示", handler =>
+            {
+                new PreferencesFlyout().Show();
+            }));
             args.Request.ApplicationCommands.Add(new SettingsCommand("about", "关于", handler =>
             {
                 new AboutFlyout().Show();

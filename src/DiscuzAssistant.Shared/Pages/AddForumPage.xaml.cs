@@ -1,16 +1,15 @@
 using System;
-using System.Collections.Generic;
 using DiscuzAssistant.Helpers;
-using DiscuzAssistant.Services;
 using DiscuzAssistant.ViewModels;
+using Windows.System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
+using Windows.UI.Xaml.Input;
 
 namespace DiscuzAssistant.Pages
 {
     /// <summary>
-    /// 添加论坛：校验 Discuz! 手机接口后归中到首页。
+    /// 添加论坛：校验论坛接口后归中到首页。
     /// </summary>
     public sealed partial class AddForumPage : Page
     {
@@ -34,6 +33,8 @@ namespace DiscuzAssistant.Pages
             new SuggestionItem { Name = "PCEVA", Url = "bbs.pceva.com.cn" }
         };
 
+        private string _lastAutoName;
+
         public AddForumPage()
         {
             InitializeComponent();
@@ -54,12 +55,12 @@ namespace DiscuzAssistant.Pages
                 var session = await AppState.AddSiteAsync(UrlBox.Text, NameBox.Text,
                     EngineBox.SelectedIndex == 1 ? Models.ForumEngine.Discourse : Models.ForumEngine.Discuz);
                 AppState.SectionsDirty = true;
-                ErrorBar.Show("已添加：" + session.Site.Name);
+                Banner.Queue("已添加：" + session.Site.Name, BannerKind.Success);
                 if (Frame != null && Frame.Content == this) Nav.Back();
             }
             catch (Exception ex)
             {
-                ErrorBar.Show(ex.Message);
+                ErrorBar.ShowError(ex.Message);
             }
             finally
             {
@@ -75,6 +76,20 @@ namespace DiscuzAssistant.Pages
             {
                 UrlBox.Text = suggestion.Url;
                 EngineBox.SelectedIndex = suggestion.Engine == Models.ForumEngine.Discourse ? 1 : 0;
+                if (string.IsNullOrWhiteSpace(NameBox.Text) || NameBox.Text == _lastAutoName)
+                {
+                    NameBox.Text = suggestion.Name;
+                    _lastAutoName = suggestion.Name;
+                }
+            }
+        }
+
+        private void OnInputKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                OnAdd(sender, e);
             }
         }
 

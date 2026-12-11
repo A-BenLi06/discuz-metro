@@ -1,4 +1,5 @@
 using System;
+using DiscuzAssistant.Helpers;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.Xaml;
@@ -26,7 +27,11 @@ namespace DiscuzAssistant.WindowsPhone
             if (rootFrame == null)
             {
                 rootFrame = new Frame();
-                rootFrame.CacheSize = 4;
+                rootFrame.CacheSize = 10;
+                rootFrame.ContentTransitions = new Windows.UI.Xaml.Media.Animation.TransitionCollection
+                {
+                    new Windows.UI.Xaml.Media.Animation.NavigationThemeTransition()
+                };
                 Window.Current.Content = rootFrame;
 
                 AttachBackHandler(rootFrame);
@@ -41,6 +46,11 @@ namespace DiscuzAssistant.WindowsPhone
 
             // 确保应用窗口处于活动状态
             Window.Current.Activate();
+
+            if (!string.IsNullOrEmpty(e.Arguments))
+            {
+                var ignored = SecondaryTiles.HandleLaunchArgumentsAsync(e.Arguments);
+            }
         }
 
         private static void AttachBackHandler(Frame rootFrame)
@@ -53,6 +63,11 @@ namespace DiscuzAssistant.WindowsPhone
 
             Windows.Phone.UI.Input.HardwareButtons.BackPressed += (sender, args) =>
             {
+                if (AppShortcuts.TryDismissOverlay())
+                {
+                    args.Handled = true;
+                    return;
+                }
                 if (rootFrame != null && rootFrame.CanGoBack)
                 {
                     args.Handled = true;
@@ -66,7 +81,7 @@ namespace DiscuzAssistant.WindowsPhone
             try
             {
                 var bar = Windows.UI.ViewManagement.StatusBar.GetForCurrentView();
-                bar.BackgroundColor = Windows.UI.Color.FromArgb(255, 0x1D, 0x1D, 0x1D);
+                bar.BackgroundColor = Windows.UI.Colors.Black;
                 bar.BackgroundOpacity = 1;
                 bar.ForegroundColor = Windows.UI.Colors.White;
             }

@@ -4,10 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="关于"
     Width="360"
-    HeaderBackground="#2672EC">
+    HeaderBackground="#0072C6">
 
     <StackPanel Margin="16,4,16,24">
-        <TextBlock Text="Discuz 论坛助手" Style="{StaticResource SubHeaderTextStyle}" />
+        <TextBlock Text="论坛助手Metro" Style="{StaticResource SubHeaderTextStyle}" />
         <TextBlock x:Name="VersionText" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,16" />
 
         <TextBlock Text="这是什么" Style="{StaticResource SubHeaderTextStyle}" FontSize="17" Margin="0,0,0,6" />

@@ -5,34 +5,46 @@ using DiscuzAssistant.Helpers;
 using DiscuzAssistant.Models;
 using DiscuzAssistant.Services;
 using DiscuzAssistant.ViewModels;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.UI;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace DiscuzAssistant.Pages
 {
     /// <summary>
-    /// 板块帖子列表（SectionPage）：增量加载，具备加载/内容/空/错误状态。
+    /// 板块帖子列表（SectionPage）：增量加载，支持返回保持位置、固定磁贴与分享。
     /// </summary>
     public sealed partial class ThreadsPage : Page
     {
+        private static readonly SolidColorBrush WhiteBrush = new SolidColorBrush(Colors.White);
+        private static readonly SolidColorBrush TransparentBrush = new SolidColorBrush(Colors.Transparent);
+
         private ForumSession _session;
         private BoardNavArgs _args;
         private IncrementalList<ThreadItem> _list;
         private int _page;
         private bool _lastPage;
-        private int _perPage = 20;
+        private string _loadedKey;
 
         public ThreadsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
+            MetroTopNav.Attach(this, "threads");
+            PageLayout.Initialize(this, HeaderGrid, TheList);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            AppShortcuts.RegisterPageActions(Reset);
+            try { DataTransferManager.GetForCurrentView().DataRequested += OnShareDataRequested; }
+            catch { }
+            ErrorBar.FlushPending();
+
             _args = e.Parameter as BoardNavArgs;
             if (_args == null)
             {
@@ -46,9 +58,51 @@ namespace DiscuzAssistant.Pages
                 return;
             }
 
-            TitleText.Text = _args.Name;
+            var key = _args.Host + "|" + _args.Fid;
+            UpdatePinUi();
+            if (e.NavigationMode == NavigationMode.Back && _loadedKey == key && _list != null)
+            {
+                UpdateBar();
+                if (AppState.ThreadsDirtyKey == key)
+                {
+                    AppState.ThreadsDirtyKey = null;
+                    Reset();
+                }
+                return;
+            }
+
+            _loadedKey = key;
+            if (AppState.ThreadsDirtyKey == key) AppState.ThreadsDirtyKey = null;
+            TitleText.Text = string.IsNullOrEmpty(_args.Name) ? _session.Site.Name : _args.Name;
             SubText.Text = _session.Site.Name;
             Reset();
+        }
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            try { DataTransferManager.GetForCurrentView().DataRequested -= OnShareDataRequested; }
+            catch { }
+            AppShortcuts.ClearPageActions();
+            base.OnNavigatedFrom(e);
+        }
+
+        private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            bool compact = e.NewSize.Width < 600;
+            if (compact)
+            {
+                Grid.SetRow(HeaderActions, 1);
+                Grid.SetColumn(HeaderActions, 1);
+                Grid.SetColumnSpan(HeaderActions, 2);
+                HeaderActions.Margin = new Thickness(0, 8, 0, 0);
+            }
+            else
+            {
+                Grid.SetRow(HeaderActions, 0);
+                Grid.SetColumn(HeaderActions, 2);
+                Grid.SetColumnSpan(HeaderActions, 1);
+                HeaderActions.Margin = new Thickness(12, 0, 0, 0);
+            }
         }
 
         private void Reset()
@@ -65,13 +119,76 @@ namespace DiscuzAssistant.Pages
 
         private void UpdateBar()
         {
-            NewThreadButton.IsEnabled = _session.LoggedIn;
-            LoginButton.Visibility = _session.LoggedIn ? Visibility.Collapsed : Visibility.Visible;
+            bool loggedIn = _session != null && _session.LoggedIn;
+            LoginButton.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            LoginHeaderButton.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            UpdatePinUi();
+        }
+
+        private void UpdatePinUi()
+        {
+            if (_args == null) return;
+            bool pinned = SecondaryTiles.IsBoardPinned(_args.Host, _args.Fid);
+            var accent = MetroColors.Accent;
+            PinHeaderIcon.Symbol = pinned ? Symbol.UnPin : Symbol.Pin;
+            PinHeaderButton.Background = pinned ? accent : TransparentBrush;
+            PinHeaderButton.BorderBrush = pinned ? accent : WhiteBrush;
+            PinHeaderLabel.Text = pinned ? "已固定" : "固定";
+            PinButton.Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin);
+            PinButton.Label = pinned ? "取消固定" : "固定板块";
+        }
+
+        private async void OnTogglePin(object sender, RoutedEventArgs e)
+        {
+            if (_session == null || _args == null) return;
+            PinHeaderButton.IsEnabled = false;
+            PinButton.IsEnabled = false;
+            try
+            {
+                bool pinned = await SecondaryTiles.ToggleBoardPinAsync(_session, _args.Fid, TitleText.Text, PinHeaderButton);
+                UpdatePinUi();
+                ErrorBar.ShowSuccess(pinned ? "已将此板块固定到开始屏幕。" : "已从开始屏幕取消固定。");
+            }
+            catch (Exception ex)
+            {
+                ErrorBar.ShowError("操作失败：" + ex.Message);
+            }
+            finally
+            {
+                PinHeaderButton.IsEnabled = true;
+                PinButton.IsEnabled = true;
+            }
+        }
+
+        private void OnShareBoard(object sender, RoutedEventArgs e)
+        {
+            try { DataTransferManager.ShowShareUI(); }
+            catch (Exception ex) { ErrorBar.ShowError("无法调出系统分享：" + ex.Message); }
+        }
+
+        private void OnShareDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
+        {
+            if (_session == null || _args == null) return;
+            var boardTitle = string.IsNullOrWhiteSpace(TitleText.Text) ? _session.Site.Name : TitleText.Text;
+            var baseUrl = _session.Site.BaseUrl.TrimEnd('/');
+            var url = _session.Site.Engine == ForumEngine.Discourse
+                ? string.Format("{0}/c/{1}", baseUrl, _args.Fid)
+                : string.Format("{0}/forum.php?mod=forumdisplay&fid={1}", baseUrl, _args.Fid);
+            Uri link;
+            var dp = args.Request.Data;
+            dp.Properties.Title = string.Format("{0} - {1}", boardTitle, _session.Site.Name);
+            dp.Properties.Description = _session.Site.Name + " 板块链接";
+            if (Uri.TryCreate(url, UriKind.Absolute, out link))
+            {
+                dp.SetWebLink(link);
+            }
+            dp.SetText(string.Format("{0}（{1}）\n{2}", boardTitle, _session.Site.Name, url));
         }
 
         private async Task<IList<ThreadItem>> LoadNextPageAsync()
         {
             Busy.IsActive = true;
+            SystemTray.SetProgress(true, "正在加载帖子…");
             try
             {
                 if (_lastPage) return new List<ThreadItem>();
@@ -85,19 +202,16 @@ namespace DiscuzAssistant.Pages
                     }
                     if (data.ThreadsCount > 0)
                     {
-                        SubText.Text = string.Format("{0} · 共 {1} 个主题", _session.Site.Name, data.ThreadsCount);
+                        SubText.Text = string.Format("{0} · 共 {1} 个主题", _session.Site.Name, NumFmt.Compact(data.ThreadsCount));
                     }
-                    _perPage = data.PerPage > 0 ? data.PerPage : 20;
+                    LoadingPanel.Visibility = Visibility.Collapsed;
                     if (data.Threads.Count == 0)
                     {
-                        LoadingPanel.Visibility = Visibility.Collapsed;
                         EmptyTitle.Text = "这个板块还没有帖子";
+                        EmptyHint.Text = "点击下方按钮刷新，或稍后再试。";
                         EmptyPanel.Visibility = Visibility.Visible;
                     }
-                    else
-                    {
-                        LoadingPanel.Visibility = Visibility.Collapsed;
-                    }
+                    LiveTiles.UpdateBoardSecondaryTile(_args.Host, _args.Fid, TitleText.Text, _session.Site.Name, data.Threads);
                 }
                 _lastPage = data.IsLastPage;
                 return data.Threads;
@@ -107,11 +221,12 @@ namespace DiscuzAssistant.Pages
                 var ignored = Dispatcher.RunAsync(CoreDispatcherPriority.Normal,
                     () =>
                     {
-                        ErrorBar.Show("加载失败：" + ex.Message);
+                        ErrorBar.ShowError("加载失败：" + ex.Message);
                         if (_page == 1 && TheList.Items.Count == 0)
                         {
                             LoadingPanel.Visibility = Visibility.Collapsed;
-                            EmptyTitle.Text = "加载失败，请稍后重试";
+                            EmptyTitle.Text = "加载失败";
+                            EmptyHint.Text = ex.Message;
                             EmptyPanel.Visibility = Visibility.Visible;
                         }
                     });
@@ -120,6 +235,7 @@ namespace DiscuzAssistant.Pages
             finally
             {
                 Busy.IsActive = false;
+                SystemTray.SetProgress(false);
                 UpdateBar();
             }
         }
@@ -143,7 +259,12 @@ namespace DiscuzAssistant.Pages
         {
             if (!_session.LoggedIn)
             {
-                ErrorBar.Show("发帖前请先登录。");
+                Nav.Go(typeof(LoginPage), new SiteNavArgs
+                {
+                    Host = _args.Host,
+                    ReturnOnSuccess = true,
+                    Hint = string.Format("登录「{0}」后即可发表新主题。", _session.Site.Name)
+                });
                 return;
             }
             Nav.Go(typeof(NewThreadPage), new NewThreadNavArgs { Host = _args.Host, Fid = _args.Fid, ForumName = _args.Name });

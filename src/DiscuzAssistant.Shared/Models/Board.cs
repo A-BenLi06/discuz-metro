@@ -1,3 +1,4 @@
+using DiscuzAssistant.Helpers;
 using Windows.UI.Xaml;
 
 namespace DiscuzAssistant.Models
@@ -16,6 +17,10 @@ namespace DiscuzAssistant.Models
 
         public string ParentFid { get; set; }
 
+        public string CategoryName { get; set; }
+
+        public bool ShowCategoryInPreview { get; set; }
+
         public string Description { get; set; }
 
         public int Threads { get; set; }
@@ -29,7 +34,7 @@ namespace DiscuzAssistant.Models
             get { return Type == "group"; }
         }
 
-        /// <summary>层级深度（用于缩进展示）。</summary>
+        /// <summary>层级深度（用于子板块缩进展示）。</summary>
         public int Depth { get; set; }
 
         /// <summary>展示名（子板块缩进标记）。</summary>
@@ -48,13 +53,26 @@ namespace DiscuzAssistant.Models
         /// <summary>统计行文本。</summary>
         public string Stats
         {
-            get { return string.Format("主题 {0} · 帖子 {1}", Threads, Posts); }
+            get { return string.Format("主题 {0} · 帖子 {1}", NumFmt.Compact(Threads), NumFmt.Compact(Posts)); }
+        }
+
+        /// <summary>首页预览用统计文本（重名子板块时附带所属分区）。</summary>
+        public string PreviewStats
+        {
+            get
+            {
+                if (ShowCategoryInPreview && !string.IsNullOrEmpty(CategoryName))
+                {
+                    return CategoryName + " · " + Stats;
+                }
+                return Stats;
+            }
         }
 
         /// <summary>今日徽标文本。</summary>
         public string TodayText
         {
-            get { return string.Format("今日 {0}", TodayPosts); }
+            get { return string.Format("今日 {0}", NumFmt.Compact(TodayPosts)); }
         }
 
         public Visibility TodayVisibility

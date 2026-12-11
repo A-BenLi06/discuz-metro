@@ -30,5 +30,19 @@ namespace DiscuzAssistant.Helpers
                 f.GoBack();
             }
         }
+
+        public static void GoHome()
+        {
+            var f = Frame;
+            if (f == null || f.BackStackDepth == 0) return;
+            while (f.BackStackDepth > 1)
+            {
+                f.BackStack.RemoveAt(f.BackStackDepth - 1);
+            }
+            if (f.CanGoBack)
+            {
+                f.GoBack();
+            }
+        }
     }
 }

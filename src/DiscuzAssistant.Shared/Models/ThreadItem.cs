@@ -1,6 +1,9 @@
 using System;
-
+using System.Collections.Generic;
+using DiscuzAssistant.Helpers;
+using Windows.UI;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Media;
 
 namespace DiscuzAssistant.Models
 {
@@ -37,24 +40,54 @@ namespace DiscuzAssistant.Models
         /// <summary>所属站点主机（聚合视图使用）。</summary>
         public string Host { get; set; }
 
+        public SolidColorBrush SiteColorBrush { get; set; }
+
+        public bool IsSaved { get; set; }
+
+        public Visibility RemoveVisibility
+        {
+            get { return IsSaved ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
         /// <summary>作者/时间/热度一行摘要。</summary>
         public string Meta
         {
             get
             {
-                return string.Format(
-                    "{0} · {1} · 回复 {2} · 查看 {3}",
-                    Author,
-                    Helpers.TimeFmt.Relative(Dateline),
-                    Replies,
-                    Views);
+                var parts = new List<string>();
+                if (!string.IsNullOrEmpty(Author)) parts.Add(Author);
+                var rel = TimeFmt.Relative(Dateline);
+                if (!string.IsNullOrEmpty(rel)) parts.Add(rel);
+                parts.Add("回复 " + NumFmt.Compact(Replies));
+                if (Views > 0) parts.Add("查看 " + NumFmt.Compact(Views));
+                return string.Join(" · ", parts);
+            }
+        }
+
+        /// <summary>主题中心摘要（自动跳过缺失字段）。</summary>
+        public string LibraryMeta
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (!string.IsNullOrEmpty(ForumName)) parts.Add(ForumName);
+                if (!string.IsNullOrEmpty(Author)) parts.Add(Author);
+                var rel = TimeFmt.Relative(Dateline);
+                if (!string.IsNullOrEmpty(rel)) parts.Add(rel);
+                if (Replies > 0) parts.Add("回复 " + NumFmt.Compact(Replies));
+                return string.Join(" · ", parts);
             }
         }
 
         /// <summary>置顶/精华徽标文本。</summary>
         public string Badge
         {
-            get { return IsTop ? "置顶" : (IsDigest ? "精" : ""); }
+            get { return IsTop ? "置顶" : (IsDigest ? "精华" : ""); }
+        }
+
+        public SolidColorBrush BadgeBrush
+        {
+            get { return IsTop ? MetroColors.Accent : MetroColors.AccentDark; }
         }
 
         public Visibility BadgeVisibility

@@ -1,64 +1,281 @@
 <Page x:Class="DiscuzAssistant.Pages.MainPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      NavigationCacheMode="Enabled" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+      xmlns:helpers="using:DiscuzAssistant.Helpers"
+      NavigationCacheMode="Enabled"
+      Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <Page.Resources>
         <Style x:Key="NavigationTile" TargetType="Button">
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="16"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="128"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Height" Value="124" />
         </Style>
+
+        <Style x:Key="VerticalRowButtonStyle" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+
+        <DataTemplate x:Key="CommunityRowTemplate">
+            <Grid MinHeight="64" Background="Transparent" Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Height="48" Width="48" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
+                    <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2" Style="{StaticResource MetroTextCommandStyle}" VerticalAlignment="Center"
+                        Tag="{Binding Host}" Click="OnSiteLoginClick" Foreground="#CCFFFFFF"
+                        AutomationProperties.Name="{Binding AccountActionLabel}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding AccountActionLabel}" FontSize="14" VerticalAlignment="Center"
+                                   MaxWidth="88" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text=" ›" FontSize="15" VerticalAlignment="Center" Foreground="#88FFFFFF" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="OverviewHeaderTemplate">
+            <Grid Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Button x:Uid="LatestTile" Click="OnLibrary" Style="{StaticResource NavigationTile}" Background="{ThemeResource AccentBrush}">
+                    <Grid>
+                        <SymbolIcon Symbol="List" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White" />
+                        <TextBlock Text="{Binding SiteCountText}" FontSize="30" FontWeight="Light" Foreground="#E6FFFFFF"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" />
+                        <StackPanel VerticalAlignment="Bottom">
+                            <TextBlock x:Uid="LatestTileTitle" FontSize="20" FontWeight="SemiLight" Foreground="White" />
+                            <TextBlock Text="{Binding LatestSubtitle}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+                <Button x:Uid="SavedTile" Grid.Column="2" Click="OnBookmarks" Style="{StaticResource NavigationTile}" Background="{ThemeResource AccentDarkBrush}">
+                    <Grid>
+                        <SymbolIcon Symbol="Favorite" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White" />
+                        <TextBlock Text="{Binding BookmarkCountText}" FontSize="30" FontWeight="Light" Foreground="#E6FFFFFF"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" />
+                        <StackPanel VerticalAlignment="Bottom">
+                            <TextBlock x:Uid="SavedTileTitle" FontSize="20" FontWeight="SemiLight" Foreground="White" />
+                            <TextBlock Text="{Binding SavedSubtitle}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="OverviewFooterTemplate">
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,4">
+                <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnAddForum" Margin="0,0,16,0">
+                    <TextBlock Text="+ 添加论坛" />
+                </Button>
+                <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnManage" Margin="0,0,16,0">
+                    <TextBlock Text="管理" />
+                </Button>
+                <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnRefresh" Margin="0,0,16,0">
+                    <TextBlock Text="全部刷新" />
+                </Button>
+                <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnToggleSemanticZoom">
+                    <TextBlock Text="分区总览" />
+                </Button>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HubSectionHeaderTemplate">
+            <TextBlock Text="{Binding Title}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="HubZoomOutTileTemplate">
+            <Grid Width="220" Height="112" Background="{ThemeResource NeutralTileBrush}" Margin="0,0,14,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Fill="{Binding ColorBrush}" />
+                <StackPanel Grid.Column="1" Margin="16,14" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="Light" Foreground="White"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SecondaryItemTextStyle}"
+                               Margin="0,6,0,0" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
         <DataTemplate x:Key="OverviewSectionTemplate">
             <ListView ItemsSource="{Binding Sessions}" IsItemClickEnabled="True" SelectionMode="None"
                       ItemClick="OnSiteClick" ItemContainerStyle="{StaticResource AppListItemStyle}"
-                      ItemTemplate="{StaticResource CommunityRow}">
-                <ListView.Header>
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <Button x:Uid="LatestTile" Click="OnLibrary" Style="{StaticResource NavigationTile}" Background="{StaticResource AccentBrush}">
-                            <Grid>
-                                <SymbolIcon Symbol="List" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White"/>
-                                <TextBlock x:Uid="LatestTileTitle" FontSize="20" FontWeight="SemiLight" Foreground="White" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </Button>
-                        <Button x:Uid="SavedTile" Grid.Column="2" Click="OnBookmarks" Style="{StaticResource NavigationTile}" Background="{StaticResource SavedTileBrush}">
-                            <Grid>
-                                <SymbolIcon Symbol="Favorite" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White"/>
-                                <TextBlock x:Uid="SavedTileTitle" FontSize="20" FontWeight="SemiLight" Foreground="White" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </Button>
-                    </Grid>
-                </ListView.Header>
-                <ListView.Footer>
-                    <HyperlinkButton Foreground="{ThemeResource ApplicationForegroundThemeBrush}" x:Uid="AddSiteLink" Click="OnAddForum" Margin="0,12,0,0"/>
-                </ListView.Footer>
-            </ListView>
+                      ItemTemplate="{StaticResource CommunityRowTemplate}"
+                      HeaderTemplate="{StaticResource OverviewHeaderTemplate}" Header="{Binding}"
+                      FooterTemplate="{StaticResource OverviewFooterTemplate}" Footer="{Binding}" />
         </DataTemplate>
+
+        <DataTemplate x:Key="OverviewSectionVerticalTemplate">
+            <StackPanel>
+                <ContentPresenter ContentTemplate="{StaticResource OverviewHeaderTemplate}" Content="{Binding}" />
+                <ItemsControl ItemsSource="{Binding Sessions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="64" Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Style="{StaticResource VerticalRowButtonStyle}" Click="OnVerticalSiteClick" Margin="0,0,8,0">
+                                    <Grid Background="Transparent">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Height="48" Width="48" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
+                                            <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
+                                            <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Style="{StaticResource MetroTextCommandStyle}" VerticalAlignment="Center"
+                                        Tag="{Binding Host}" Click="OnSiteLoginClick" Foreground="#CCFFFFFF"
+                                        AutomationProperties.Name="{Binding AccountActionLabel}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding AccountActionLabel}" FontSize="14" VerticalAlignment="Center"
+                                                   MaxWidth="88" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text=" ›" FontSize="15" VerticalAlignment="Center" Foreground="#88FFFFFF" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ContentPresenter ContentTemplate="{StaticResource OverviewFooterTemplate}" Content="{Binding}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SiteHeroTemplate">
+            <Button Background="{ThemeResource NeutralTileBrush}" BorderThickness="0" Padding="0" Height="96"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    Margin="0,2,0,12" Visibility="{Binding HeroBoardVisibility}"
+                    Tag="{Binding}" Click="OnHeroBoardClick">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Fill="{Binding ColorBrush}" />
+                    <StackPanel Grid.Column="1" Margin="14,12,8,12" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding HeroBoard.DisplayName}" FontSize="20" FontWeight="SemiLight"
+                                   Foreground="{ThemeResource ApplicationHeaderForegroundThemeBrush}"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock Text="{Binding HeroBoard.PreviewStats}" FontSize="13"
+                                   Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
+                                   Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,12,16,12">
+                        <TextBlock Text="{Binding HeroStatValue}" FontSize="28" FontWeight="Light"
+                                   Foreground="{ThemeResource AccentLinkBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding HeroStatLabel}" FontSize="12"
+                                   Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
+                                   HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
         <DataTemplate x:Key="SiteSectionTemplate">
             <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <StackPanel Margin="0,0,0,8">
-                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}" Height="4"/>
+                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}" Height="4" />
                     <TextBlock Text="{Binding Status}" Visibility="{Binding StatusVisibility}" TextWrapping="Wrap"
-                               Style="{StaticResource SecondaryItemTextStyle}"/>
-                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource SecondaryItemTextStyle}"/>
+                               Style="{StaticResource SecondaryItemTextStyle}" />
+                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource SecondaryItemTextStyle}" />
                 </StackPanel>
-                <ListView Grid.Row="1" ItemsSource="{Binding BoardTiles}" SelectionMode="None" IsItemClickEnabled="True"
+                <ContentPresenter Grid.Row="1" ContentTemplate="{StaticResource SiteHeroTemplate}" Content="{Binding}" />
+                <ListView Grid.Row="2" ItemsSource="{Binding SecondaryBoardTiles}" SelectionMode="None" IsItemClickEnabled="True"
                           ItemClick="OnBoardTileClick" ItemContainerStyle="{StaticResource AppListItemStyle}"
-                          ItemTemplate="{StaticResource BoardPreview}"/>
+                          ItemTemplate="{StaticResource BoardPreview}">
+                    <ListView.Footer>
+                        <HyperlinkButton Foreground="#CCFFFFFF" Content="全部板块 →"
+                                         Tag="{Binding Host}" Click="OnAllBoardsClick" Margin="0,6,0,0" />
+                    </ListView.Footer>
+                </ListView>
             </Grid>
         </DataTemplate>
+
+        <DataTemplate x:Key="SiteSectionVerticalTemplate">
+            <StackPanel>
+                <StackPanel Margin="0,0,0,8">
+                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}" Height="4" />
+                    <TextBlock Text="{Binding Status}" Visibility="{Binding StatusVisibility}" TextWrapping="Wrap"
+                               Style="{StaticResource SecondaryItemTextStyle}" />
+                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource SecondaryItemTextStyle}" />
+                </StackPanel>
+                <ContentPresenter ContentTemplate="{StaticResource SiteHeroTemplate}" Content="{Binding}" />
+                <ItemsControl ItemsSource="{Binding SecondaryBoardTiles}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource VerticalRowButtonStyle}" Click="OnVerticalBoardClick"
+                                    ContentTemplate="{StaticResource BoardPreview}" Content="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <HyperlinkButton Foreground="#CCFFFFFF" Content="全部板块 →"
+                                 Tag="{Binding Host}" Click="OnAllBoardsClick" Margin="0,6,0,0" />
+            </StackPanel>
+        </DataTemplate>
     </Page.Resources>
-    <Hub Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" x:Name="TheHub" Header="{StaticResource AppName}" SectionHeaderClick="OnSectionHeaderClick" SizeChanged="OnHubSizeChanged"/>
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <SemanticZoom x:Name="HomeZoom" IsZoomOutButtonEnabled="True" SizeChanged="OnHubSizeChanged">
+            <SemanticZoom.ZoomedInView>
+                <Hub Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" x:Name="TheHub"
+                     SectionHeaderClick="OnSectionHeaderClick" />
+            </SemanticZoom.ZoomedInView>
+            <SemanticZoom.ZoomedOutView>
+                <GridView x:Name="HubZoomOutGrid" ItemTemplate="{StaticResource HubZoomOutTileTemplate}"
+                          SelectionMode="None" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Padding="48,32" />
+            </SemanticZoom.ZoomedOutView>
+        </SemanticZoom>
+        <helpers:Banner x:Name="ErrorBar" VerticalAlignment="Top" Canvas.ZIndex="20" />
+    </Grid>
+
     <Page.BottomAppBar>
         <CommandBar>
-            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary"/>
+            <AppBarButton Icon="ViewAll" Label="分区总览" Click="OnToggleSemanticZoom" />
+            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary" />
             <AppBarButton Icon="Add" Label="添加论坛" Click="OnAddForum" />
             <AppBarButton Icon="Setting" Label="管理" Click="OnManage" />
             <AppBarButton Icon="Refresh" Label="全部刷新" Click="OnRefresh" />
+            <CommandBar.SecondaryCommands>
+                <AppBarButton Label="关于" Click="OnAbout" />
+            </CommandBar.SecondaryCommands>
         </CommandBar>
     </Page.BottomAppBar>
 </Page>

@@ -32,5 +32,14 @@ namespace DiscuzAssistant.Helpers
         }
 
         public event EventHandler CanExecuteChanged;
+
+        public void RaiseCanExecuteChanged()
+        {
+            var h = CanExecuteChanged;
+            if (h != null)
+            {
+                h(this, EventArgs.Empty);
+            }
+        }
     }
 }

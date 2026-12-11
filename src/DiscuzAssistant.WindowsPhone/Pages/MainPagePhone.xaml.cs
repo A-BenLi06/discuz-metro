@@ -1,4 +1,5 @@
-using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
 using DiscuzAssistant.Models;
 using DiscuzAssistant.ViewModels;
@@ -23,6 +24,7 @@ namespace DiscuzAssistant.WindowsPhone.Pages
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            ErrorBar.FlushPending();
 
             if (!_initialized)
             {
@@ -36,6 +38,47 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             {
                 AppState.SectionsDirty = false;
                 BuildPivotSections();
+                await UpdateOverviewCountsAsync();
+            }
+            else
+            {
+                var pending = new List<Task>();
+                foreach (var s in AppState.Sessions)
+                {
+                    if (s.BoardsDirty)
+                    {
+                        s.BoardsDirty = false;
+                        pending.Add(s.LoadAsync(true));
+                    }
+                }
+                if (pending.Count > 0)
+                {
+                    var ignored = RefreshTilesAfterLoadAsync(pending);
+                }
+                else
+                {
+                    await UpdateOverviewCountsAsync();
+                }
+            }
+        }
+
+        private async Task UpdateOverviewCountsAsync()
+        {
+            await AppState.Overview.RefreshCountsAsync();
+            SiteCountBadge.Text = AppState.Overview.SiteCountText;
+            BookmarkCountBadge.Text = AppState.Overview.BookmarkCountText;
+            LatestTileSubtitle.Text = AppState.Overview.LatestSubtitle;
+            SavedTileSubtitle.Text = AppState.Overview.SavedSubtitle;
+        }
+
+        private async Task RefreshTilesAfterLoadAsync(IList<Task> tasks)
+        {
+            await UpdateOverviewCountsAsync();
+            if (tasks != null && tasks.Count > 0)
+            {
+                try { await Task.WhenAll(tasks); }
+                catch { }
+                await UpdateOverviewCountsAsync();
             }
         }
 
@@ -85,17 +128,28 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             var session = e.ClickedItem as ForumSession;
             if (session != null)
             {
-                Nav.Go(typeof(DiscuzAssistant.Pages.LoginPage), new SiteNavArgs { Host = session.Host });
+                Nav.Go(typeof(DiscuzAssistant.Pages.BoardsPage), new SiteNavArgs { Host = session.Host });
             }
         }
 
-        private static void KickLoads(bool force)
+        private void OnSiteLoginClick(object sender, RoutedEventArgs e)
         {
+            var host = ((FrameworkElement)sender).Tag as string;
+            if (!string.IsNullOrEmpty(host))
+            {
+                Nav.Go(typeof(DiscuzAssistant.Pages.LoginPage), new SiteNavArgs { Host = host });
+            }
+        }
+
+        private void KickLoads(bool force)
+        {
+            var tasks = new List<Task>();
             foreach (var s in AppState.Sessions)
             {
-                var session = s;
-                var ignored = session.LoadAsync(force);
+                s.BoardsDirty = false;
+                tasks.Add(s.LoadAsync(force));
             }
+            var ignored = RefreshTilesAfterLoadAsync(tasks);
         }
 
         private void OnAddForum(object sender, RoutedEventArgs e)
@@ -103,7 +157,15 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             Nav.Go(typeof(DiscuzAssistant.Pages.AddForumPage));
         }
 
-        private void OnLibrary(object sender, RoutedEventArgs e) { Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage)); }
+        private void OnLibrary(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage));
+        }
+
+        private void OnBookmarks(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage), DiscuzAssistant.Pages.LibraryPage.BookmarksView);
+        }
 
         private void OnManage(object sender, RoutedEventArgs e)
         {
@@ -113,6 +175,11 @@ namespace DiscuzAssistant.WindowsPhone.Pages
         private void OnRefresh(object sender, RoutedEventArgs e)
         {
             KickLoads(true);
+        }
+
+        private void OnAbout(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(DiscuzAssistant.Pages.AboutPage));
         }
     }
 }

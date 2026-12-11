@@ -5,9 +5,11 @@ using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
 using DiscuzAssistant.Models;
 using DiscuzAssistant.ViewModels;
+using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Data;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace DiscuzAssistant.Pages
@@ -18,19 +20,26 @@ namespace DiscuzAssistant.Pages
     /// </summary>
     public sealed partial class BoardsPage : Page
     {
+        private static readonly SolidColorBrush WhiteBrush = new SolidColorBrush(Colors.White);
+        private static readonly SolidColorBrush TransparentBrush = new SolidColorBrush(Colors.Transparent);
+
         private ForumSession _session;
         private string _host;
-        private string _lastError;
+        private string _loadedHost;
 
         public BoardsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
+            MetroTopNav.Attach(this, "boards");
+            PageLayout.Initialize(this, HeaderGrid, TheList);
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            AppShortcuts.RegisterPageActions(() => { var ignored = RefreshAsync(true); });
+            ErrorBar.FlushPending();
+
             var args = e.Parameter as SiteNavArgs;
             if (args == null)
             {
@@ -47,9 +56,95 @@ namespace DiscuzAssistant.Pages
 
             TitleText.Text = _session.Site.Name;
             HostText.Text = _session.Site.BaseUrl;
+            UpdateAccountButtons();
+            UpdatePinUi();
 
+            if (e.NavigationMode == NavigationMode.Back && _loadedHost == _host && _session.Boards.Count > 0)
+            {
+                if (_session.BoardsDirty)
+                {
+                    _session.BoardsDirty = false;
+                    await RefreshAsync(true);
+                }
+                else
+                {
+                    ShowState("content");
+                }
+                return;
+            }
+
+            _loadedHost = _host;
             Regroup();
-            await RefreshAsync(false);
+            await RefreshAsync(_session.BoardsDirty);
+            _session.BoardsDirty = false;
+        }
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            AppShortcuts.ClearPageActions();
+            base.OnNavigatedFrom(e);
+        }
+
+        private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            bool compact = e.NewSize.Width < 600;
+            if (compact)
+            {
+                Grid.SetRow(HeaderActions, 1);
+                Grid.SetColumn(HeaderActions, 1);
+                Grid.SetColumnSpan(HeaderActions, 2);
+                HeaderActions.Margin = new Thickness(0, 8, 0, 0);
+            }
+            else
+            {
+                Grid.SetRow(HeaderActions, 0);
+                Grid.SetColumn(HeaderActions, 2);
+                Grid.SetColumnSpan(HeaderActions, 1);
+                HeaderActions.Margin = new Thickness(12, 0, 0, 0);
+            }
+        }
+
+        private void UpdateAccountButtons()
+        {
+            bool loggedIn = _session != null && _session.LoggedIn;
+            LoginButton.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            LoginHeaderLabel.Text = loggedIn ? _session.AccountActionLabel : "登录";
+            EmptyLoginButton.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            ErrorLoginButton.Visibility = loggedIn ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void UpdatePinUi()
+        {
+            bool pinned = SecondaryTiles.IsSitePinned(_host);
+            var accent = MetroColors.Accent;
+            PinHeaderIcon.Symbol = pinned ? Symbol.UnPin : Symbol.Pin;
+            PinHeaderButton.Background = pinned ? accent : TransparentBrush;
+            PinHeaderButton.BorderBrush = pinned ? accent : WhiteBrush;
+            PinHeaderLabel.Text = pinned ? "已固定" : "固定";
+            PinButton.Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin);
+            PinButton.Label = pinned ? "取消固定" : "固定到开始";
+        }
+
+        private async void OnTogglePin(object sender, RoutedEventArgs e)
+        {
+            if (_session == null) return;
+            PinHeaderButton.IsEnabled = false;
+            PinButton.IsEnabled = false;
+            try
+            {
+                bool pinned = await SecondaryTiles.ToggleSitePinAsync(_session, PinHeaderButton);
+                UpdatePinUi();
+                ErrorBar.ShowSuccess(pinned ? "已将此论坛固定到开始屏幕。" : "已从开始屏幕取消固定。");
+            }
+            catch (Exception ex)
+            {
+                ErrorBar.ShowError("操作失败：" + ex.Message);
+            }
+            finally
+            {
+                PinHeaderButton.IsEnabled = true;
+                PinButton.IsEnabled = true;
+            }
         }
 
         private void Regroup()
@@ -72,7 +167,6 @@ namespace DiscuzAssistant.Pages
                     GroupViewModel g;
                     if (!groupByFid.TryGetValue(b.ParentFid, out g))
                     {
-                        // 子板块：挂在父板块所在分组
                         if (!groupByBoardFid.TryGetValue(b.ParentFid, out g))
                         {
                             if (groups.Count == 0)
@@ -101,8 +195,9 @@ namespace DiscuzAssistant.Pages
 
         private async Task RefreshAsync(bool force)
         {
-            ShowState(string.IsNullOrEmpty(_lastError) && _session.Boards.Count > 0 ? "loading" : "loading");
+            ShowState(_session.Boards.Count > 0 ? "content" : "loading");
             Busy.IsActive = true;
+            SystemTray.SetProgress(true, "正在读取板块…");
             try
             {
                 await _session.LoadAsync(force);
@@ -110,13 +205,11 @@ namespace DiscuzAssistant.Pages
 
                 if (_session.Boards.Count > 0)
                 {
-                    _lastError = null;
                     ShowState("content");
                 }
                 else if (!string.IsNullOrEmpty(_session.Status))
                 {
-                    _lastError = _session.Status;
-                    ErrorText.Text = _lastError;
+                    ErrorText.Text = _session.Status;
                     ShowState("error");
                 }
                 else
@@ -126,14 +219,14 @@ namespace DiscuzAssistant.Pages
             }
             catch (Exception ex)
             {
-                _lastError = "加载失败：" + ex.Message;
-                ErrorText.Text = _lastError;
+                ErrorText.Text = "加载失败：" + ex.Message;
                 ShowState("error");
             }
             finally
             {
                 Busy.IsActive = false;
-                LoginButton.Visibility = _session.LoggedIn ? Visibility.Collapsed : Visibility.Visible;
+                SystemTray.SetProgress(false);
+                UpdateAccountButtons();
             }
         }
 

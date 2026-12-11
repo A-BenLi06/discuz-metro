@@ -1,24 +1,60 @@
 <Page
     x:Class="DiscuzAssistant.WindowsPhone.Pages.MainPagePhone"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:DiscuzAssistant.Helpers"
+    NavigationCacheMode="Enabled">
 
     <Page.Resources>
+        <DataTemplate x:Key="PhoneCommunityRowTemplate">
+            <Grid MinHeight="64" Background="Transparent" Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Height="44" Width="44" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding Initial}" FontSize="20" FontWeight="Light" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" FontSize="19" />
+                    <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" FontSize="13" />
+                </StackPanel>
+                <Button Grid.Column="2" Style="{StaticResource MetroTextCommandStyle}" VerticalAlignment="Center"
+                        Tag="{Binding Host}" Click="OnSiteLoginClick" Foreground="#CCFFFFFF">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding AccountActionLabel}" FontSize="13" VerticalAlignment="Center"
+                                   MaxWidth="72" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text=" ›" FontSize="14" VerticalAlignment="Center" Foreground="#88FFFFFF" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
         <DataTemplate x:Key="ForumPivotTemplate">
             <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-                <StackPanel>
-                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}"/>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,6">
+                    <ProgressBar IsIndeterminate="{Binding IsLoading}" Visibility="{Binding LoadingVisibility}" />
+                    <Grid Margin="0,2,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource SecondaryItemTextStyle}" VerticalAlignment="Center" />
+                        <HyperlinkButton Grid.Column="1" Content="全部板块 ›" Click="OnAllBoards" Tag="{Binding Host}"
+                                         Foreground="#CCFFFFFF" Padding="6,2" />
+                    </Grid>
                     <TextBlock Text="{Binding Status}" Visibility="{Binding StatusVisibility}" TextWrapping="Wrap"
-                               Style="{StaticResource SecondaryItemTextStyle}"/>
+                               Style="{StaticResource SecondaryItemTextStyle}" />
                 </StackPanel>
                 <ListView Grid.Row="1" ItemsSource="{Binding BoardTiles}" ItemClick="OnBoardClick"
                           IsItemClickEnabled="True" SelectionMode="None" ItemTemplate="{StaticResource BoardPreview}"
-                          ItemContainerStyle="{StaticResource AppListItemStyle}">
-                    <ListView.Footer>
-                        <HyperlinkButton x:Uid="AllBoards" Click="OnAllBoards" Tag="{Binding Host}"/>
-                    </ListView.Footer>
-                </ListView>
+                          ItemContainerStyle="{StaticResource AppListItemStyle}" />
             </Grid>
         </DataTemplate>
     </Page.Resources>
@@ -28,8 +64,56 @@
             <PivotItem x:Name="OverviewPivot" x:Uid="ForumPivot">
                 <ListView x:Name="OverviewList"
                           SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSiteClick"
-                          ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource CommunityRow}"
+                          ItemContainerStyle="{StaticResource AppListItemStyle}"
+                          ItemTemplate="{StaticResource PhoneCommunityRowTemplate}"
                           Margin="0,4,0,0">
+                    <ListView.Header>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Background="{ThemeResource AccentBrush}" BorderThickness="0" Padding="12,10"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Height="92" Click="OnLibrary">
+                                <Grid>
+                                    <SymbolIcon Symbol="List" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White" />
+                                    <TextBlock x:Name="SiteCountBadge" FontSize="26" FontWeight="Light" Foreground="#E6FFFFFF"
+                                               HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                    <StackPanel VerticalAlignment="Bottom">
+                                        <TextBlock Text="最新主题" FontSize="18" FontWeight="SemiLight" Foreground="White" />
+                                        <TextBlock x:Name="LatestTileSubtitle" Text="全站聚合 · 搜索" FontSize="11" Foreground="#CCFFFFFF" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                            <Button Grid.Column="2" Background="{ThemeResource AccentDarkBrush}" BorderThickness="0" Padding="12,10"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Height="92" Click="OnBookmarks">
+                                <Grid>
+                                    <SymbolIcon Symbol="Favorite" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="White" />
+                                    <TextBlock x:Name="BookmarkCountBadge" FontSize="26" FontWeight="Light" Foreground="#E6FFFFFF"
+                                               HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                    <StackPanel VerticalAlignment="Bottom">
+                                        <TextBlock Text="我的收藏" FontSize="18" FontWeight="SemiLight" Foreground="White" />
+                                        <TextBlock x:Name="SavedTileSubtitle" Text="本机离线收藏" FontSize="11" Foreground="#CCFFFFFF" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </Grid>
+                    </ListView.Header>
+                    <ListView.Footer>
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,8">
+                            <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnAddForum" Margin="0,0,18,0">
+                                <TextBlock Text="+ 添加论坛" />
+                            </Button>
+                            <Button Style="{StaticResource MetroTextCommandStyle}" Click="OnManage">
+                                <TextBlock Text="管理论坛" />
+                            </Button>
+                        </StackPanel>
+                    </ListView.Footer>
                     <ListView.ItemContainerTransitions>
                         <TransitionCollection>
                             <AddDeleteThemeTransition />
@@ -39,15 +123,17 @@
                 </ListView>
             </PivotItem>
         </Pivot>
+        <helpers:Banner x:Name="ErrorBar" VerticalAlignment="Top" Canvas.ZIndex="20" />
     </Grid>
 
     <Page.BottomAppBar>
         <CommandBar>
-            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary"/>
+            <AppBarButton Icon="Find" x:Uid="LibraryCommand" Click="OnLibrary" />
             <AppBarButton Icon="Add" Label="添加论坛" Click="OnAddForum" />
             <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
             <CommandBar.SecondaryCommands>
                 <AppBarButton Label="管理论坛" Click="OnManage" />
+                <AppBarButton Label="设置与关于" Click="OnAbout" />
             </CommandBar.SecondaryCommands>
         </CommandBar>
     </Page.BottomAppBar>

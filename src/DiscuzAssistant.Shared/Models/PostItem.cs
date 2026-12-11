@@ -1,4 +1,9 @@
 using System;
+using System.Globalization;
+using DiscuzAssistant.Helpers;
+using Windows.UI;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Media;
 
 namespace DiscuzAssistant.Models
 {
@@ -7,7 +12,42 @@ namespace DiscuzAssistant.Models
     /// </summary>
     public class PostItem
     {
-        public string FloorLabel { get { return "#" + Floor + "   " + Helpers.TimeFmt.Relative(Time); } }
+        public string FloorText { get { return "#" + Floor; } }
+
+        public string TimeText { get { return TimeFmt.Relative(Time); } }
+
+        public string FloorLabel
+        {
+            get
+            {
+                var t = TimeText;
+                return string.IsNullOrEmpty(t) ? FloorText : FloorText + " · " + t;
+            }
+        }
+
+        public string AuthorInitial
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Author)) return "?";
+                return StringInfo.GetNextTextElement(Author).ToUpperInvariant();
+            }
+        }
+
+        public SolidColorBrush AvatarBrush
+        {
+            get { return IsOp ? MetroColors.Accent : MetroColors.RegularAvatar; }
+        }
+
+        public Visibility OpVisibility
+        {
+            get { return IsOp ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
+        public Visibility PostSubjectVisibility
+        {
+            get { return !IsOp && !string.IsNullOrWhiteSpace(Subject) ? Visibility.Visible : Visibility.Collapsed; }
+        }
 
         public string Pid { get; set; }
 

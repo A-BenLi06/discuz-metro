@@ -8,9 +8,58 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ms-appx:///Styles/Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- 覆写 Windows 8.1 SDK 默认紫色 (#4617B4/#5B2EC5/#9C72FF) 为官方 Metro 蓝 (#0072C6) -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="HyperlinkForegroundThemeBrush" Color="#FF4DA6FF" />
+                    <SolidColorBrush x:Key="HyperlinkPointerOverForegroundThemeBrush" Color="#CC4DA6FF" />
+                    <SolidColorBrush x:Key="HyperlinkPressedForegroundThemeBrush" Color="#994DA6FF" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedPointerOverBorderThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListViewItemPointerOverBackgroundThemeBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ListViewItemDragBackgroundThemeBrush" Color="#990072C6" />
+                    <SolidColorBrush x:Key="ComboBoxItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ComboBoxItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ComboBoxSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ComboBoxSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ListBoxItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ProgressBarForegroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ProgressBarIndeterminateForegroundThemeBrush" Color="#FF2D89EF" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SliderTrackDecreaseBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ToggleSwitchCurtainBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SearchBoxButtonBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SearchBoxHitHighlightForegroundThemeBrush" Color="#FF0072C6" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="HyperlinkForegroundThemeBrush" Color="#FF4DA6FF" />
+                    <SolidColorBrush x:Key="HyperlinkPointerOverForegroundThemeBrush" Color="#CC4DA6FF" />
+                    <SolidColorBrush x:Key="HyperlinkPressedForegroundThemeBrush" Color="#994DA6FF" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListViewItemSelectedPointerOverBorderThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListViewItemPointerOverBackgroundThemeBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ListViewItemDragBackgroundThemeBrush" Color="#990072C6" />
+                    <SolidColorBrush x:Key="ComboBoxItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ComboBoxItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ComboBoxSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ComboBoxSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ListBoxItemSelectedPointerOverBackgroundThemeBrush" Color="#FF1E88E5" />
+                    <SolidColorBrush x:Key="ProgressBarForegroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ProgressBarIndeterminateForegroundThemeBrush" Color="#FF2D89EF" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SliderTrackDecreaseBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="ToggleSwitchCurtainBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SearchBoxButtonBackgroundThemeBrush" Color="#FF0072C6" />
+                    <SolidColorBrush x:Key="SearchBoxHitHighlightForegroundThemeBrush" Color="#FF0072C6" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
             <Style x:Key="NavigationBackButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationBackButtonNormalStyle}">
-                <Setter Property="Margin" Value="0,4,20,0" />
-                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,6,20,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

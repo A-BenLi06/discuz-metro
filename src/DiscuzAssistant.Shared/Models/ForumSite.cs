@@ -1,19 +1,26 @@
 using System;
+using DiscuzAssistant.Helpers;
 
 namespace DiscuzAssistant.Models
 {
     /// <summary>
-    /// 一个 Discuz! 论坛站点（多论坛归中管理的基本单元）。
+    /// 一个论坛站点（多论坛归中管理的基本单元）。
     /// </summary>
     public enum ForumEngine { Discuz, Discourse }
 
-    public class ForumSite
+    public class ForumSite : ObservableBase
     {
+        private string _name;
+
         /// <summary>唯一键（规范化后的根地址）。</summary>
         public string Id { get; set; }
 
         /// <summary>显示名称。</summary>
-        public string Name { get; set; }
+        public string Name
+        {
+            get { return _name; }
+            set { Set(ref _name, value); }
+        }
 
         public ForumEngine Engine { get; set; }
 

@@ -4,28 +4,97 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:DiscuzAssistant.Helpers">
 
+    <Page.Resources>
+        <DataTemplate x:Key="ManageRowTemplate">
+            <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
+                    Background="Transparent" Padding="0,10,0,10">
+                <Grid MaxWidth="840" HorizontalAlignment="Left" MinHeight="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Height="46" Width="46" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
+                        <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowRename"
+                                Padding="8,6" Margin="0,0,2,0" AutomationProperties.Name="重命名">
+                            <SymbolIcon Symbol="Rename" />
+                        </Button>
+                        <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowMoveUp"
+                                Padding="10,5" Margin="0,0,2,0" AutomationProperties.Name="上移">
+                            <TextBlock Text="↑" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowMoveDown"
+                                Padding="10,5" Margin="0,0,2,0" AutomationProperties.Name="下移">
+                            <TextBlock Text="↓" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowRemove"
+                                Padding="8,6" AutomationProperties.Name="删除">
+                            <SymbolIcon Symbol="Delete" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" SizeChanged="OnPageSizeChanged">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid x:Name="HeaderGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="管理论坛" Style="{StaticResource SecondaryPageTitleTextStyle}" />
-                <TextBlock Text="选择一个论坛后，可在下方命令栏重命名、排序或删除" Style="{StaticResource SecondaryItemTextStyle}"
-                           Margin="2,2,0,0" />
+                <TextBlock Text="调整首页显示顺序、修改别名、移除站点或清理本地缓存" Style="{StaticResource SecondaryItemTextStyle}"
+                           Margin="2,2,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel x:Name="HeaderActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnAddForum" AutomationProperties.Name="添加论坛">
+                        <SymbolIcon Symbol="Add" />
+                    </Button>
+                    <TextBlock Text="添加" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                    <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnClearCache" AutomationProperties.Name="清空缓存">
+                        <SymbolIcon Symbol="Delete" />
+                    </Button>
+                    <TextBlock Text="清缓存" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                </StackPanel>
             </StackPanel>
         </Grid>
 
-        <Grid x:Name="ContentRoot" Grid.Row="1">
+        <Rectangle Grid.Row="1" Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" />
+
+        <Grid x:Name="ContentRoot" Grid.Row="2">
+            <Grid.Transitions>
+                <TransitionCollection>
+                    <EntranceThemeTransition />
+                </TransitionCollection>
+            </Grid.Transitions>
             <ListView x:Name="TheList" SelectionMode="Single"
-                      ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource CommunityRow}"
+                      ItemContainerStyle="{StaticResource AppListItemStyle}"
+                      ItemTemplate="{StaticResource ManageRowTemplate}"
                       SelectionChanged="OnSelectionChanged">
                 <ListView.ItemContainerTransitions>
                     <TransitionCollection>
@@ -35,25 +104,29 @@
                 </ListView.ItemContainerTransitions>
             </ListView>
 
-            <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
                 <TextBlock Text="还没有添加论坛" Style="{StaticResource SubHeaderTextStyle}" HorizontalAlignment="Center" />
-                <TextBlock Text="回到首页，点击下方命令栏的“添加论坛”。" Style="{StaticResource SecondaryItemTextStyle}"
-                           Margin="0,8,0,0" HorizontalAlignment="Center" />
+                <TextBlock Text="点击右上角或下方“添加论坛”订阅你的第一个社区。" Style="{StaticResource SecondaryItemTextStyle}"
+                           Margin="0,8,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                <Button Content="添加论坛" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,16,0,0"
+                        HorizontalAlignment="Center" Click="OnAddForum" />
             </StackPanel>
         </Grid>
 
-        <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />
+        <helpers:Banner x:Name="ErrorBar" Grid.Row="2" VerticalAlignment="Top" />
 
-        <!-- 重命名浮层 -->
-        <Grid x:Name="RenameLayer" Grid.RowSpan="2" Visibility="Collapsed">
-            <Rectangle Fill="#B3000000" />
-            <Border VerticalAlignment="Center" HorizontalAlignment="Stretch" MaxWidth="500" Background="{ThemeResource FlyoutBackgroundThemeBrush}"
+        <!-- 经典 Metro 2px 白框重命名浮层 -->
+        <Grid x:Name="RenameLayer" Grid.RowSpan="3" Visibility="Collapsed" Canvas.ZIndex="25">
+            <Rectangle Fill="#B3000000" Tapped="OnRenameCancel" />
+            <Border VerticalAlignment="Center" HorizontalAlignment="Stretch" MaxWidth="500"
+                    Background="{ThemeResource ChromeSurfaceBrush}" BorderBrush="White" BorderThickness="2"
                     Padding="24,20,24,22" Margin="16,0">
                 <StackPanel>
                     <TextBlock Text="重命名论坛" Style="{StaticResource SubHeaderTextStyle}" />
-                    <TextBox x:Name="RenameBox" Margin="0,14,0,12" Style="{StaticResource AppInputStyle}" />
+                    <TextBox x:Name="RenameBox" Margin="0,14,0,14" Style="{StaticResource AppInputStyle}"
+                             KeyDown="OnRenameKeyDown" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="取消" Click="OnRenameCancel" />
+                        <Button Content="取消" Style="{StaticResource AppSecondaryButtonStyle}" Click="OnRenameCancel" />
                         <Button Content="保存" Margin="10,0,0,0" Style="{StaticResource AppPrimaryButtonStyle}"
                                 Click="OnRenameSave" />
                     </StackPanel>
@@ -63,12 +136,17 @@
     </Grid>
 
     <Page.BottomAppBar>
-        <CommandBar>
+        <CommandBar x:Name="BottomBar">
             <AppBarButton x:Name="RenameButton" Icon="Rename" Label="重命名" Click="OnRename" IsEnabled="False" />
             <AppBarButton Icon="Up" x:Name="MoveUpButton" Label="上移" Click="OnMoveUp" IsEnabled="False" />
-            <AppBarButton Icon="Down" x:Name="MoveDownButton" Label="下移" Click="OnMoveDown" IsEnabled="False" />
+            <AppBarButton x:Name="MoveDownButton" Label="下移" Click="OnMoveDown" IsEnabled="False">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="↓" FontSize="18" />
+                </AppBarButton.Icon>
+            </AppBarButton>
             <AppBarButton x:Name="RemoveButton" Icon="Delete" Label="删除" Click="OnRemove" IsEnabled="False" />
             <CommandBar.SecondaryCommands>
+                <AppBarButton Label="添加论坛" Click="OnAddForum" />
                 <AppBarButton Label="清空缓存" Click="OnClearCache" />
             </CommandBar.SecondaryCommands>
         </CommandBar>

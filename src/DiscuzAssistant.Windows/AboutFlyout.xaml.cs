@@ -26,7 +26,8 @@ namespace DiscuzAssistant.Windows
                 await SiteCache.ClearAsync(s.Host);
             }
             DoneText.Visibility = Visibility.Visible;
-            var ignored = Task.Delay(2500);
+            await Task.Delay(2500);
+            DoneText.Visibility = Visibility.Collapsed;
         }
     }
 }

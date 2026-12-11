@@ -89,19 +89,20 @@ namespace DiscuzAssistant.Services
             var seen = new HashSet<string>();
             foreach (var item in categories.Items())
             {
-                AddBoard(item, boards, seen);
-                foreach (var child in item.Arr("subcategory_list").Items()) AddBoard(child, boards, seen);
+                AddBoard(item, boards, seen, null);
+                var parentName = item.Str("name");
+                foreach (var child in item.Arr("subcategory_list").Items()) AddBoard(child, boards, seen, parentName);
             }
             return boards;
         }
 
-        private void AddBoard(JsonObject item, List<Board> boards, HashSet<string> seen)
+        private void AddBoard(JsonObject item, List<Board> boards, HashSet<string> seen, string categoryName)
         {
             var id = item.Str("id");
             if (id.Length == 0 || !seen.Add(id)) return;
             _categories[id] = Uri.EscapeDataString(item.Str("slug")) + "/" + Uri.EscapeDataString(id);
-            boards.Add(new Board { Fid = id, ParentFid = item.Str("parent_category_id"), Name = item.Str("name"),
-                Type = "forum", Threads = item.Int("topic_count"), Posts = item.Int("post_count"),
+            boards.Add(new Board { Fid = id, ParentFid = item.Str("parent_category_id"), CategoryName = categoryName,
+                Name = item.Str("name"), Type = "forum", Threads = item.Int("topic_count"), Posts = item.Int("post_count"),
                 Depth = item.Str("parent_category_id").Length == 0 ? 0 : 1, Description = item.Str("description_text") });
         }
 

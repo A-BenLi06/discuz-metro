@@ -28,6 +28,9 @@ namespace DiscuzAssistant.ViewModels
         /// <summary>站点列表变化后置位，通知聚合首页重建 Hub 区块。</summary>
         public static bool SectionsDirty { get; set; }
 
+        /// <summary>新帖发表后置位（格式：Host|Fid），通知板块帖子列表刷新。</summary>
+        public static string ThreadsDirtyKey { get; set; }
+
         static AppState()
         {
             Sessions = new ObservableCollection<ForumSession>();
@@ -45,6 +48,7 @@ namespace DiscuzAssistant.ViewModels
             var loaded = (await ForumStore.LoadAsync()).Select(s => new ForumSession(s)).ToList();
             foreach (var session in loaded) Sessions.Add(session);
             Overview.Sessions = Sessions;
+            Overview.NotifySiteCountChanged();
             Ready = true;
         }
 
@@ -97,7 +101,7 @@ namespace DiscuzAssistant.ViewModels
         private static async Task ChangeSitesAsync(Func<Task> change)
         {
             await Changes.WaitAsync();
-            try { await change(); SectionsDirty = true; }
+            try { await change(); SectionsDirty = true; Overview.NotifySiteCountChanged(); }
             finally { Changes.Release(); }
         }
 
@@ -143,9 +147,65 @@ namespace DiscuzAssistant.ViewModels
     }
 
     /// <summary>聚合视图对象（Hub 第一区绑定用）。</summary>
-    public class OverviewViewModel
+    public class OverviewViewModel : ObservableBase
     {
         public ObservableCollection<ForumSession> Sessions { get; set; }
+
+        public int BookmarkCount { get; private set; }
+
+        public string SiteCountText
+        {
+            get { return Sessions != null && Sessions.Count > 0 ? Sessions.Count.ToString() : ""; }
+        }
+
+        public string BookmarkCountText
+        {
+            get { return BookmarkCount > 0 ? BookmarkCount.ToString() : ""; }
+        }
+
+        public string LatestSubtitle
+        {
+            get
+            {
+                return Sessions != null && Sessions.Count > 0
+                    ? string.Format("{0} 个论坛 · 全站搜索", Sessions.Count)
+                    : "聚合最新 · 全站搜索";
+            }
+        }
+
+        public string SavedSubtitle
+        {
+            get
+            {
+                return BookmarkCount > 0
+                    ? string.Format("已收藏 {0} 个主题", BookmarkCount)
+                    : "本机离线收藏";
+            }
+        }
+
+        public void NotifySiteCountChanged()
+        {
+            Raise("SiteCountText");
+            Raise("LatestSubtitle");
+        }
+
+        public async Task RefreshCountsAsync()
+        {
+            try
+            {
+                var list = await BookmarkStore.ListAsync();
+                BookmarkCount = list != null ? list.Count : 0;
+            }
+            catch
+            {
+                BookmarkCount = 0;
+            }
+            Raise("BookmarkCountText");
+            Raise("SavedSubtitle");
+            Raise("SiteCountText");
+            Raise("LatestSubtitle");
+            LiveTiles.UpdateFromSessions(Sessions, BookmarkCount);
+        }
     }
 
     /// <summary>板块分组（板块树页面用）。</summary>

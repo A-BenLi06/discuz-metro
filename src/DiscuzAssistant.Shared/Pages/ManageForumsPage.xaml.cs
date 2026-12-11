@@ -3,40 +3,72 @@ using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
 using DiscuzAssistant.Services;
 using DiscuzAssistant.ViewModels;
+using Windows.System;
 using Windows.UI.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Navigation;
 
 namespace DiscuzAssistant.Pages
 {
     /// <summary>
-    /// 论坛管理：选中条目后由命令栏提供 重命名 / 上移 / 下移 / 删除 / 清缓存。
+    /// 论坛管理：支持行内按钮与命令栏重命名 / 上移 / 下移 / 删除 / 清缓存。
     /// </summary>
     public sealed partial class ManageForumsPage : Page
     {
         private ForumSession _renaming;
+        private readonly Func<bool> _dismissOverlayHandler;
 
         public ManageForumsPage()
         {
             InitializeComponent();
-            PageLayout.Initialize(this, HeaderGrid, ContentRoot);
+            MetroTopNav.Attach(this, "manage");
+            PageLayout.Initialize(this, HeaderGrid, TheList);
+            _dismissOverlayHandler = DismissRenameOverlay;
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
-            TheList.ItemsSource = AppState.Sessions;
-            EmptyPanel.Visibility = AppState.Sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            AppShortcuts.PushOverlay(_dismissOverlayHandler);
+            ErrorBar.FlushPending();
+            if (TheList.ItemsSource != AppState.Sessions)
+            {
+                TheList.ItemsSource = AppState.Sessions;
+            }
+            UpdateEmptyAndCommands();
         }
 
-        private void RefreshList()
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
-            TheList.ItemsSource = null;
-            TheList.ItemsSource = AppState.Sessions;
+            AppShortcuts.PopOverlay(_dismissOverlayHandler);
+            base.OnNavigatedFrom(e);
+        }
+
+        private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            bool compact = e.NewSize.Width < 600;
+            if (compact)
+            {
+                Grid.SetRow(HeaderActions, 1);
+                Grid.SetColumn(HeaderActions, 1);
+                Grid.SetColumnSpan(HeaderActions, 2);
+                HeaderActions.Margin = new Thickness(0, 8, 0, 0);
+            }
+            else
+            {
+                Grid.SetRow(HeaderActions, 0);
+                Grid.SetColumn(HeaderActions, 2);
+                Grid.SetColumnSpan(HeaderActions, 1);
+                HeaderActions.Margin = new Thickness(12, 0, 0, 0);
+            }
+        }
+
+        private void UpdateEmptyAndCommands()
+        {
             EmptyPanel.Visibility = AppState.Sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateCommands();
-            AppState.SectionsDirty = true;
         }
 
         private ForumSession Selected
@@ -47,6 +79,10 @@ namespace DiscuzAssistant.Pages
         private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             UpdateCommands();
+            if (Selected != null)
+            {
+                BottomBar.IsOpen = true;
+            }
         }
 
         private void UpdateCommands()
@@ -59,28 +95,38 @@ namespace DiscuzAssistant.Pages
             MoveDownButton.IsEnabled = has && idx >= 0 && idx < AppState.Sessions.Count - 1;
         }
 
-        private async void OnRename(object sender, RoutedEventArgs e)
+        private void StartRename(ForumSession session)
         {
-            var session = Selected;
-            if (session == null)
-            {
-                return;
-            }
+            if (session == null) return;
             _renaming = session;
             RenameBox.Text = session.Site.Name;
+            RenameBox.SelectionStart = RenameBox.Text.Length;
             RenameLayer.Visibility = Visibility.Visible;
             var ignored = RenameBox.Focus(FocusState.Programmatic);
-            await Task.FromResult(0);
+        }
+
+        private void OnRename(object sender, RoutedEventArgs e)
+        {
+            StartRename(Selected);
+        }
+
+        private void OnRowRename(object sender, RoutedEventArgs e)
+        {
+            StartRename(((FrameworkElement)sender).Tag as ForumSession);
         }
 
         private async void OnRenameSave(object sender, RoutedEventArgs e)
         {
+            var target = _renaming;
             RenameLayer.Visibility = Visibility.Collapsed;
-            if (_renaming != null && !string.IsNullOrWhiteSpace(RenameBox.Text))
-            {
-                await ApplyChangeAsync(AppState.RenameAsync(_renaming.Host, RenameBox.Text));
-            }
             _renaming = null;
+            if (target != null && !string.IsNullOrWhiteSpace(RenameBox.Text))
+            {
+                if (await ApplyChangeAsync(AppState.RenameAsync(target.Host, RenameBox.Text), target))
+                {
+                    ErrorBar.ShowSuccess("已保存论坛名称。");
+                }
+            }
         }
 
         private void OnRenameCancel(object sender, RoutedEventArgs e)
@@ -89,31 +135,64 @@ namespace DiscuzAssistant.Pages
             _renaming = null;
         }
 
+        private bool DismissRenameOverlay()
+        {
+            if (RenameLayer.Visibility == Visibility.Visible)
+            {
+                OnRenameCancel(this, null);
+                return true;
+            }
+            return false;
+        }
+
+        private void OnRenameKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                OnRenameSave(sender, e);
+            }
+        }
+
         private async void OnMoveUp(object sender, RoutedEventArgs e)
         {
-            var session = Selected;
-            if (session != null)
-            {
-                await ApplyChangeAsync(AppState.MoveAsync(session.Host, -1));
-            }
+            await MoveSessionAsync(Selected, -1);
+        }
+
+        private async void OnRowMoveUp(object sender, RoutedEventArgs e)
+        {
+            await MoveSessionAsync(((FrameworkElement)sender).Tag as ForumSession, -1);
         }
 
         private async void OnMoveDown(object sender, RoutedEventArgs e)
         {
-            var session = Selected;
-            if (session != null)
-            {
-                await ApplyChangeAsync(AppState.MoveAsync(session.Host, 1));
-            }
+            await MoveSessionAsync(Selected, 1);
         }
 
-        private async void OnRemove(object sender, RoutedEventArgs e)
+        private async void OnRowMoveDown(object sender, RoutedEventArgs e)
         {
-            var session = Selected;
-            if (session == null)
-            {
-                return;
-            }
+            await MoveSessionAsync(((FrameworkElement)sender).Tag as ForumSession, 1);
+        }
+
+        private async Task MoveSessionAsync(ForumSession session, int delta)
+        {
+            if (session == null) return;
+            await ApplyChangeAsync(AppState.MoveAsync(session.Host, delta), session);
+        }
+
+        private void OnRemove(object sender, RoutedEventArgs e)
+        {
+            var ignored = RemoveSessionAsync(Selected);
+        }
+
+        private void OnRowRemove(object sender, RoutedEventArgs e)
+        {
+            var ignored = RemoveSessionAsync(((FrameworkElement)sender).Tag as ForumSession);
+        }
+
+        private async Task RemoveSessionAsync(ForumSession session)
+        {
+            if (session == null) return;
             var dialog = new MessageDialog(
                 string.Format("确定删除「{0}」吗？该论坛的登录状态与缓存也会一并清除。", session.Site.Name),
                 "删除论坛");
@@ -124,14 +203,35 @@ namespace DiscuzAssistant.Pages
             var choice = await dialog.ShowAsync();
             if (choice.Label == "删除")
             {
-                if (await ApplyChangeAsync(AppState.RemoveSiteAsync(session.Host))) ErrorBar.Show("已删除。");
+                if (await ApplyChangeAsync(AppState.RemoveSiteAsync(session.Host), null))
+                {
+                    ErrorBar.ShowInfo("已删除。");
+                }
             }
         }
 
-        private async Task<bool> ApplyChangeAsync(Task change)
+        private async Task<bool> ApplyChangeAsync(Task change, ForumSession keepSelected)
         {
-            try { await change; RefreshList(); return true; }
-            catch (Exception ex) { ErrorBar.Show(ex.Message); return false; }
+            try
+            {
+                await change;
+                if (keepSelected != null && AppState.Sessions.Contains(keepSelected))
+                {
+                    TheList.SelectedItem = keepSelected;
+                }
+                UpdateEmptyAndCommands();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ErrorBar.ShowError(ex.Message);
+                return false;
+            }
+        }
+
+        private void OnAddForum(object sender, RoutedEventArgs e)
+        {
+            Nav.Go(typeof(AddForumPage));
         }
 
         private async void OnClearCache(object sender, RoutedEventArgs e)
@@ -139,8 +239,9 @@ namespace DiscuzAssistant.Pages
             foreach (var s in AppState.Sessions)
             {
                 await SiteCache.ClearAsync(s.Host);
+                s.BoardsDirty = true;
             }
-            ErrorBar.Show("缓存已清空，返回首页会重新从网络加载。");
+            ErrorBar.ShowSuccess("缓存已清空，返回首页会重新从网络加载。");
         }
 
         private void OnBack(object sender, RoutedEventArgs e)

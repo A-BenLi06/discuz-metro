@@ -2,52 +2,117 @@
     x:Class="DiscuzAssistant.Pages.BoardsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:helpers="using:DiscuzAssistant.Helpers">
+    xmlns:helpers="using:DiscuzAssistant.Helpers"
+    NavigationCacheMode="Enabled">
 
     <Page.Resources>
         <DataTemplate x:Key="GroupHeaderTemplate">
-            <TextBlock Text="{Binding Key}" Style="{StaticResource SubHeaderTextStyle}" Margin="0,14,0,6" />
+            <TextBlock Text="{Binding Key}" FontSize="22" FontWeight="Light"
+                       Foreground="{ThemeResource ApplicationHeaderForegroundThemeBrush}"
+                       Margin="0,18,0,8" />
         </DataTemplate>
 
+        <DataTemplate x:Key="BoardsRowTemplate">
+            <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
+                    Background="Transparent" Padding="0,8,0,10">
+                <Grid MaxWidth="880" HorizontalAlignment="Left" MinHeight="44">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" Style="{StaticResource PrimaryItemTextStyle}" />
+                        <TextBlock Text="{Binding PreviewStats}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding TodayText}" Visibility="{Binding TodayVisibility}"
+                               VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14"
+                               Foreground="{ThemeResource AccentLinkBrush}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
 
         <DataTemplate x:Key="GroupMapTemplate">
-            <StackPanel Width="200" Height="90" Margin="0,0,20,20">
-                <TextBlock Text="{Binding Group.Key}" Style="{StaticResource SectionHeaderTextStyle}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,0">
-                    <Run Text="{Binding ItemCount}" /><Run Text=" 个板块" />
-                </TextBlock>
-            </StackPanel>
+            <Grid Width="220" Height="96" Background="{ThemeResource NeutralTileBrush}" Margin="0,0,14,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Fill="{ThemeResource AccentBrush}" />
+                <StackPanel Grid.Column="1" Margin="14,12" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Group.Key}" Style="{StaticResource SubHeaderTextStyle}"
+                               Foreground="White" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource SecondaryItemTextStyle}" Margin="0,6,0,0">
+                        <Run Text="{Binding ItemCount}" /><Run Text=" 个板块" />
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
         </DataTemplate>
 
         <CollectionViewSource x:Key="GroupsSource" IsSourceGrouped="True" ItemsPath="Items" />
     </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" SizeChanged="OnPageSizeChanged">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid x:Name="HeaderGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
                 <TextBlock x:Name="HostText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
             </StackPanel>
-            <ProgressRing Grid.Column="2" x:Name="Busy" Width="28" Height="28" Margin="20,14,0,0" VerticalAlignment="Center" />
+            <StackPanel x:Name="HeaderActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+                <ProgressRing x:Name="Busy" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <StackPanel x:Name="LoginHeaderButton" Margin="0,0,14,0" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnLogin" AutomationProperties.Name="账号">
+                        <SymbolIcon Symbol="Contact" />
+                    </Button>
+                    <TextBlock x:Name="LoginHeaderLabel" Text="登录" FontSize="12" Foreground="#CCFFFFFF"
+                               HorizontalAlignment="Center" Margin="0,5,0,0" MaxWidth="56" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                    <Button x:Name="PinHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                            Click="OnTogglePin" AutomationProperties.Name="固定到开始屏幕">
+                        <SymbolIcon x:Name="PinHeaderIcon" Symbol="Pin" />
+                    </Button>
+                    <TextBlock x:Name="PinHeaderLabel" Text="固定" FontSize="12" Foreground="#CCFFFFFF"
+                               HorizontalAlignment="Center" Margin="0,5,0,0" />
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                    <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnRefresh" AutomationProperties.Name="刷新">
+                        <SymbolIcon Symbol="Refresh" />
+                    </Button>
+                    <TextBlock Text="刷新" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                </StackPanel>
+            </StackPanel>
         </Grid>
 
-        <Grid x:Name="ContentRoot" Grid.Row="1">
+        <Rectangle Grid.Row="1" Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" />
+
+        <Grid x:Name="ContentRoot" Grid.Row="2">
+            <Grid.Transitions>
+                <TransitionCollection>
+                    <EntranceThemeTransition />
+                </TransitionCollection>
+            </Grid.Transitions>
             <SemanticZoom x:Name="TheZoom" Visibility="Collapsed">
                 <SemanticZoom.ZoomedInView>
                     <ListView x:Name="TheList"
                               ItemsSource="{Binding Source={StaticResource GroupsSource}}"
                               SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnBoardClick"
-                              ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource BoardPreview}">
+                              ItemContainerStyle="{StaticResource AppListItemStyle}" ItemTemplate="{StaticResource BoardsRowTemplate}">
                         <ListView.GroupStyle>
                             <GroupStyle HidesIfEmpty="True" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
                         </ListView.GroupStyle>
@@ -72,25 +137,34 @@
                            HorizontalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
                 <TextBlock Text="没有读取到板块" Style="{StaticResource SubHeaderTextStyle}" HorizontalAlignment="Center" />
                 <TextBlock x:Uid="EmptyBoardsHint" TextWrapping="Wrap" Style="{StaticResource SecondaryItemTextStyle}"
-                           Margin="0,8,0,0" HorizontalAlignment="Center" />
+                           Margin="0,8,0,0" HorizontalAlignment="Center" TextAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                    <Button Content="刷新" Style="{StaticResource AppPrimaryButtonStyle}" Click="OnRefresh" />
+                    <Button x:Name="EmptyLoginButton" Content="登录此论坛" Style="{StaticResource AppSecondaryButtonStyle}"
+                            Margin="10,0,0,0" Click="OnLogin" />
+                </StackPanel>
             </StackPanel>
 
-            <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
                 <TextBlock x:Name="ErrorText" Style="{StaticResource SubHeaderTextStyle}" HorizontalAlignment="Center"
-                           TextAlignment="Center" TextWrapping="Wrap" />
-                <Button Content="重试" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,18,0,0"
-                        HorizontalAlignment="Center" Click="OnRefresh" />
+                           TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                    <Button Content="重试" Style="{StaticResource AppPrimaryButtonStyle}" Click="OnRefresh" />
+                    <Button x:Name="ErrorLoginButton" Content="登录此论坛" Style="{StaticResource AppSecondaryButtonStyle}"
+                            Margin="10,0,0,0" Click="OnLogin" />
+                </StackPanel>
             </StackPanel>
         </Grid>
 
-        <helpers:Banner x:Name="ErrorBar" Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,8,0,0" />
+        <helpers:Banner x:Name="ErrorBar" Grid.Row="2" VerticalAlignment="Top" />
     </Grid>
 
     <Page.BottomAppBar>
         <CommandBar>
+            <AppBarButton x:Name="PinButton" Icon="Pin" Label="固定到开始" Click="OnTogglePin" />
             <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
             <AppBarButton x:Name="LoginButton" Icon="Contact" Label="登录" Click="OnLogin" />
         </CommandBar>

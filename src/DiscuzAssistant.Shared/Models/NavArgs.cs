@@ -4,6 +4,10 @@ namespace DiscuzAssistant.Models
     public class SiteNavArgs
     {
         public string Host { get; set; }
+
+        public bool ReturnOnSuccess { get; set; }
+
+        public string Hint { get; set; }
     }
 
     /// <summary>板块帖子列表页导航参数。</summary>
