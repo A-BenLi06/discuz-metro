@@ -38,6 +38,9 @@ namespace DiscuzAssistant.Windows
 
                 NoImageToggle.IsOn = ReadingPrefs.NoImageMode;
                 LiveTileToggle.IsOn = ReadingPrefs.LiveTileEnabled;
+                LegacyCertToggle.IsOn = ReadingPrefs.AllowLegacyCertFallback;
+                PreviewText.FontSize = sz;
+                PreviewText.LineHeight = ReadingPrefs.BodyLineHeight;
             }
             finally
             {
@@ -73,6 +76,12 @@ namespace DiscuzAssistant.Windows
             {
                 LiveTiles.UpdateFromSessions(AppState.Sessions, AppState.Overview.BookmarkCount);
             }
+        }
+
+        private void OnLegacyCertToggled(object sender, RoutedEventArgs e)
+        {
+            if (_syncing) return;
+            ReadingPrefs.AllowLegacyCertFallback = LegacyCertToggle.IsOn;
         }
 
         private async void OnClearHistory(object sender, RoutedEventArgs e)

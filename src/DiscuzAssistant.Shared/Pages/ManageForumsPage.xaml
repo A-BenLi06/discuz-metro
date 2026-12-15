@@ -14,29 +14,31 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Height="46" Width="46" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
-                        <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <helpers:MetroIconBox Width="46" Height="46"
+                                          IconUrl="{Binding SiteIconUrl}"
+                                          FallbackText="{Binding Initial}"
+                                          FallbackBrush="{Binding ColorBrush}"
+                                          LightBacking="True" IconPadding="2" FallbackFontSize="22"
+                                          VerticalAlignment="Center" Margin="0,0,14,0" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
                         <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowRename"
-                                Padding="8,6" Margin="0,0,2,0" AutomationProperties.Name="重命名">
+                                Width="36" Height="36" Padding="0" Margin="0,0,2,0" AutomationProperties.Name="重命名">
                             <SymbolIcon Symbol="Rename" />
                         </Button>
                         <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowMoveUp"
-                                Padding="10,5" Margin="0,0,2,0" AutomationProperties.Name="上移">
+                                Width="36" Height="36" Padding="0" Margin="0,0,2,0" AutomationProperties.Name="上移">
                             <TextBlock Text="↑" FontSize="15" />
                         </Button>
                         <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowMoveDown"
-                                Padding="10,5" Margin="0,0,2,0" AutomationProperties.Name="下移">
+                                Width="36" Height="36" Padding="0" Margin="0,0,2,0" AutomationProperties.Name="下移">
                             <TextBlock Text="↓" FontSize="15" />
                         </Button>
                         <Button Style="{StaticResource MetroTextCommandStyle}" Tag="{Binding}" Click="OnRowRemove"
-                                Padding="8,6" AutomationProperties.Name="删除">
+                                Width="36" Height="36" Padding="0" AutomationProperties.Name="删除">
                             <SymbolIcon Symbol="Delete" />
                         </Button>
                     </StackPanel>

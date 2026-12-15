@@ -1,5 +1,8 @@
+using System.Globalization;
 using DiscuzAssistant.Helpers;
+using DiscuzAssistant.ViewModels;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Media;
 
 namespace DiscuzAssistant.Models
 {
@@ -28,6 +31,65 @@ namespace DiscuzAssistant.Models
         public int Posts { get; set; }
 
         public int TodayPosts { get; set; }
+
+        public string IconUrl { get; set; }
+
+        public bool IconIsDarkReady { get; set; }
+
+        public string ColorHex { get; set; }
+
+        public string Initial
+        {
+            get
+            {
+                var n = (Name ?? "").Trim();
+                return n.Length == 0 ? "?" : StringInfo.GetNextTextElement(n);
+            }
+        }
+
+        public bool IconNeedsLightBacking
+        {
+            get { return !IconIsDarkReady; }
+        }
+
+        public Brush FallbackBrush
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(ColorHex))
+                {
+                    var hex = ColorHex.Trim().TrimStart('#');
+                    if (hex.Length == 6)
+                    {
+                        bool valid = true;
+                        for (int i = 0; i < 6; i++)
+                        {
+                            char c = hex[i];
+                            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+                            {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if (valid)
+                        {
+                            return AppPalette.Brush("#" + hex);
+                        }
+                    }
+                }
+                return MetroColors.NeutralTile;
+            }
+        }
+
+        public double IconBoxSize
+        {
+            get { return Depth > 0 ? 32.0 : 38.0; }
+        }
+
+        public double IconFallbackFontSize
+        {
+            get { return Depth > 0 ? 15.0 : 17.0; }
+        }
 
         public bool IsGroup
         {
@@ -78,6 +140,26 @@ namespace DiscuzAssistant.Models
         public Visibility TodayVisibility
         {
             get { return TodayPosts > 0 ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
+        public Visibility DescriptionVisibility
+        {
+            get { return !string.IsNullOrWhiteSpace(Description) ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
+        public string TodayNumberText
+        {
+            get { return "+" + NumFmt.Compact(TodayPosts); }
+        }
+
+        public Thickness SubBoardPadding
+        {
+            get { return Depth > 0 ? new Thickness(16, 0, 0, 0) : new Thickness(0); }
+        }
+
+        public Visibility SubBoardLineVisibility
+        {
+            get { return Depth > 0 ? Visibility.Visible : Visibility.Collapsed; }
         }
     }
 }

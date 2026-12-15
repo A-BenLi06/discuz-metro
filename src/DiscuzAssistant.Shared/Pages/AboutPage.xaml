@@ -50,7 +50,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="阅读与显示设置" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,12" />
+                    <TextBlock Text="阅读排版" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,12" />
 
                     <TextBlock Text="正文字号" Style="{StaticResource SubHeaderTextStyle}" FontSize="17" Margin="0,0,0,8" />
                     <Grid Margin="0,0,0,16">
@@ -63,14 +63,14 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="Size14Btn" Content="小 14" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize14" />
-                        <Button x:Name="Size16Btn" Grid.Column="2" Content="标准 16" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize16" />
-                        <Button x:Name="Size18Btn" Grid.Column="4" Content="大 18" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize18" />
-                        <Button x:Name="Size20Btn" Grid.Column="6" Content="特大 20" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize20" />
+                        <Button x:Name="Size14Btn" Content="小 14" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize14" />
+                        <Button x:Name="Size16Btn" Grid.Column="2" Content="标准 16" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize16" />
+                        <Button x:Name="Size18Btn" Grid.Column="4" Content="大 18" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize18" />
+                        <Button x:Name="Size20Btn" Grid.Column="6" Content="特大 20" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize20" />
                     </Grid>
 
                     <TextBlock Text="行距" Style="{StaticResource SubHeaderTextStyle}" FontSize="17" Margin="0,0,0,8" />
-                    <Grid Margin="0,0,0,18">
+                    <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -78,25 +78,41 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="Line0Btn" Content="紧凑" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine0" />
-                        <Button x:Name="Line1Btn" Grid.Column="2" Content="舒适" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine1" />
-                        <Button x:Name="Line2Btn" Grid.Column="4" Content="宽松" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine2" />
+                        <Button x:Name="Line0Btn" Content="紧凑" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine0" />
+                        <Button x:Name="Line1Btn" Grid.Column="2" Content="舒适" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine1" />
+                        <Button x:Name="Line2Btn" Grid.Column="4" Content="宽松" Foreground="White" Padding="6,8" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine2" />
                     </Grid>
+
+                    <Border Background="{ThemeResource NeutralTileBrush}" BorderBrush="{ThemeResource AccentBrush}"
+                            BorderThickness="3,0,0,0" Padding="14,10" Margin="0,0,0,22">
+                        <TextBlock x:Name="PreviewText" TextWrapping="Wrap" Foreground="#DEFFFFFF"
+                                   Text="Metro 排印实时预览：清晰的字距与呼吸感行距，让长文与技术讨论保持舒适阅读节奏。" />
+                    </Border>
+
+                    <TextBlock Text="系统与网络" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,10" />
 
                     <ToggleSwitch x:Name="NoImageToggle" Header="省流无图模式" OnContent="仅点击后加载图片"
                                   OffContent="自动加载帖子图片" Margin="0,0,0,12" Toggled="OnNoImageToggled" />
 
                     <ToggleSwitch x:Name="LiveTileToggle" Header="开始屏幕动态磁贴与角标" OnContent="已启用"
-                                  OffContent="已关闭" Margin="0,0,0,18" Toggled="OnLiveTileToggled" />
+                                  OffContent="已关闭" Margin="0,0,0,12" Toggled="OnLiveTileToggled" />
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,28">
+                    <ToggleSwitch x:Name="LegacyCertToggle" Header="兼容旧系统 HTTPS 证书"
+                                  OnContent="允许缺少新根证书的旧设备连接" OffContent="严格校验证书链（推荐）"
+                                  Margin="0,0,0,22" Toggled="OnLegacyCertToggled" />
+
+                    <TextBlock Text="数据管理" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,10" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,26">
                         <Button Content="清空全部论坛缓存" Style="{StaticResource AppSecondaryButtonStyle}"
                                 Margin="0,0,10,0" Click="OnClearCache" />
                         <Button Content="清空搜索与阅读记录" Style="{StaticResource AppSecondaryButtonStyle}"
                                 Click="OnClearHistory" />
                     </StackPanel>
 
-                    <Rectangle Height="1" Fill="{StaticResource SubtleDividerBrush}" Margin="0,0,0,20" />
+                    <Rectangle Height="1" Fill="{StaticResource SubtleDividerBrush}" Margin="0,0,0,18" />
+
+                    <TextBlock Text="关于应用" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,10" />
 
                     <TextBlock Text="这是什么" Style="{StaticResource SubHeaderTextStyle}" Margin="0,0,0,6" />
                     <TextBlock x:Uid="AboutSummary" TextWrapping="Wrap" Style="{StaticResource PrimaryItemWrapTextStyle}"

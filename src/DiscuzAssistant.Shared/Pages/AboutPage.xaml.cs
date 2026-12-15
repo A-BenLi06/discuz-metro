@@ -49,6 +49,9 @@ namespace DiscuzAssistant.Pages
 
                 NoImageToggle.IsOn = ReadingPrefs.NoImageMode;
                 LiveTileToggle.IsOn = ReadingPrefs.LiveTileEnabled;
+                LegacyCertToggle.IsOn = ReadingPrefs.AllowLegacyCertFallback;
+                PreviewText.FontSize = sz;
+                PreviewText.LineHeight = ReadingPrefs.BodyLineHeight;
             }
             finally
             {
@@ -84,6 +87,15 @@ namespace DiscuzAssistant.Pages
             {
                 LiveTiles.UpdateFromSessions(AppState.Sessions, AppState.Overview.BookmarkCount);
             }
+        }
+
+        private void OnLegacyCertToggled(object sender, RoutedEventArgs e)
+        {
+            if (_syncing) return;
+            ReadingPrefs.AllowLegacyCertFallback = LegacyCertToggle.IsOn;
+            ErrorBar.ShowInfo(LegacyCertToggle.IsOn
+                ? "已开启旧系统 HTTPS 证书兼容，返回列表刷新即可重连。"
+                : "已恢复严格 HTTPS 证书链校验。");
         }
 
         private async void OnClearCache(object sender, RoutedEventArgs e)

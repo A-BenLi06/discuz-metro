@@ -17,10 +17,20 @@ namespace DiscuzAssistant.Pages
     /// </summary>
     public sealed partial class MainPage : Page
     {
-        private sealed class HubSectionHeaderModel
+        private sealed class HubSectionHeaderModel : ObservableBase
         {
-            public string Title { get; set; }
-            public string Subtitle { get; set; }
+            private string _title;
+            private string _subtitle;
+            private string _watermark;
+            private string _iconUrl;
+            private string _initial;
+
+            public string Title { get { return _title; } set { Set(ref _title, value); } }
+            public string Subtitle { get { return _subtitle; } set { Set(ref _subtitle, value); } }
+            public string Watermark { get { return _watermark; } set { Set(ref _watermark, value); } }
+            public string IconUrl { get { return _iconUrl; } set { Set(ref _iconUrl, value); } }
+            public string Initial { get { return _initial; } set { Set(ref _initial, value); } }
+            public Visibility IconVisibility { get; set; }
             public SolidColorBrush ColorBrush { get; set; }
 
             public override string ToString()
@@ -33,6 +43,7 @@ namespace DiscuzAssistant.Pages
         private bool? _lastVertical;
         private readonly TextBlock _hubTitle;
         private readonly Func<bool> _dismissZoomHandler;
+        private readonly List<Action> _headerSubscriptions = new List<Action>();
 
         public MainPage()
         {
@@ -131,6 +142,8 @@ namespace DiscuzAssistant.Pages
 
         private void BuildSections()
         {
+            foreach (var unsub in _headerSubscriptions) unsub();
+            _headerSubscriptions.Clear();
             TheHub.Sections.Clear();
             _lastVertical = null;
 
@@ -144,6 +157,8 @@ namespace DiscuzAssistant.Pages
                 {
                     Title = Strings.Get("MyForums"),
                     Subtitle = string.Format("共 {0} 个已订阅论坛", AppState.Sessions.Count),
+                    Watermark = "坛",
+                    IconVisibility = Visibility.Collapsed,
                     ColorBrush = MetroColors.Accent
                 },
                 HeaderTemplate = headerTemplate,
@@ -156,20 +171,40 @@ namespace DiscuzAssistant.Pages
 
             foreach (var s in AppState.Sessions)
             {
+                var session = s;
+                var headerModel = new HubSectionHeaderModel
+                {
+                    Title = session.Site.Name,
+                    Subtitle = session.AccountSummary,
+                    Watermark = session.Initial,
+                    IconUrl = session.SiteIconUrl,
+                    Initial = session.Initial,
+                    IconVisibility = Visibility.Visible,
+                    ColorBrush = session.ColorBrush
+                };
+                System.ComponentModel.PropertyChangedEventHandler onChanged = (sender, args) =>
+                {
+                    if (args.PropertyName == "SiteIconUrl") headerModel.IconUrl = session.SiteIconUrl;
+                    else if (args.PropertyName == "SiteName")
+                    {
+                        headerModel.Title = session.SiteName;
+                        headerModel.Initial = session.Initial;
+                        headerModel.Watermark = session.Initial;
+                    }
+                    else if (args.PropertyName == "AccountSummary") headerModel.Subtitle = session.AccountSummary;
+                };
+                session.PropertyChanged += onChanged;
+                _headerSubscriptions.Add(() => session.PropertyChanged -= onChanged);
+
                 var section = new HubSection
                 {
-                    Header = new HubSectionHeaderModel
-                    {
-                        Title = s.Site.Name,
-                        Subtitle = s.AccountSummary,
-                        ColorBrush = s.ColorBrush
-                    },
+                    Header = headerModel,
                     HeaderTemplate = headerTemplate,
-                    Tag = s.Host,
+                    Tag = session.Host,
                     IsHeaderInteractive = true,
                     ContentTemplate = (DataTemplate)Resources["SiteSectionTemplate"]
                 };
-                section.DataContext = s;
+                section.DataContext = session;
                 TheHub.Sections.Add(section);
             }
             HubZoomOutGrid.ItemsSource = TheHub.SectionHeaders;
@@ -270,7 +305,15 @@ namespace DiscuzAssistant.Pages
             {
                 return;
             }
-            Nav.Go(typeof(ThreadsPage), new BoardNavArgs { Host = session.Host, Fid = board.Fid, Name = board.Name });
+            Nav.Go(typeof(ThreadsPage), new BoardNavArgs
+            {
+                Host = session.Host,
+                Fid = board.Fid,
+                Name = board.Name,
+                IconUrl = board.IconUrl,
+                IconIsDarkReady = board.IconIsDarkReady,
+                ColorHex = board.ColorHex
+            });
         }
 
         private void OnSiteClick(object sender, ItemClickEventArgs e)

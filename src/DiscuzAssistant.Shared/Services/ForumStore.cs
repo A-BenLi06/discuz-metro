@@ -78,6 +78,7 @@ namespace DiscuzAssistant.Services
                     {
                         Id = o.Str("id", baseUrl),
                         Name = o.Str("name"),
+                        IconUrl = string.IsNullOrEmpty(o.Str("iconUrl")) ? null : o.Str("iconUrl"),
                         BaseUrl = baseUrl,
                         Engine = o.Str("engine") == "discourse" ? ForumEngine.Discourse : ForumEngine.Discuz,
                         ColorIndex = Math.Max(0, o.Int("colorIndex")),
@@ -111,6 +112,10 @@ namespace DiscuzAssistant.Services
                 o["id"] = JsonValue.CreateStringValue(s.Id ?? s.BaseUrl);
                 o["engine"] = JsonValue.CreateStringValue(s.Engine == ForumEngine.Discourse ? "discourse" : "discuz");
                 o["name"] = JsonValue.CreateStringValue(s.Name ?? "");
+                if (!string.IsNullOrEmpty(s.IconUrl))
+                {
+                    o["iconUrl"] = JsonValue.CreateStringValue(s.IconUrl);
+                }
                 o["baseUrl"] = JsonValue.CreateStringValue(s.BaseUrl ?? "");
                 o["colorIndex"] = JsonValue.CreateNumberValue(s.ColorIndex);
                 o["isBuiltIn"] = JsonValue.CreateBooleanValue(s.IsBuiltIn);

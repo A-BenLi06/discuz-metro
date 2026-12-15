@@ -115,19 +115,26 @@
                     <ListView.ItemTemplate>
                         <DataTemplate>
                             <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
-                                    Background="Transparent" Padding="0,10,0,12">
+                                    Background="Transparent" Padding="0,11,0,13">
                                 <Grid MaxWidth="880" HorizontalAlignment="Left">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Rectangle Width="4" Fill="{Binding SiteColorBrush}" Margin="0,3,14,3" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Subject}" Style="{StaticResource PrimaryItemWrapTextStyle}" />
-                                        <TextBlock Text="{Binding LibraryMeta}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LibraryCompactMeta}" FontSize="13" Foreground="#8CFFFFFF" Margin="0,4,0,0" />
                                     </StackPanel>
-                                    <Button Grid.Column="2" Visibility="{Binding RemoveVisibility}"
+                                    <StackPanel Grid.Column="2" MinWidth="46" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding ReplyColumnVisibility}">
+                                        <TextBlock Text="{Binding ReplyCountText}" FontSize="20" FontWeight="Light"
+                                                   Foreground="{Binding ReplyAccentBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Text="回复" FontSize="10.5" Foreground="#66FFFFFF" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                    <Button Grid.Column="3" Visibility="{Binding RemoveVisibility}"
                                             Style="{StaticResource MetroTextCommandStyle}"
                                             Tag="{Binding}" Click="OnRemoveBookmark" VerticalAlignment="Center"
                                             Margin="10,0,0,0" Padding="8,6" AutomationProperties.Name="取消收藏">

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
 using DiscuzAssistant.Models;
@@ -75,6 +76,12 @@ namespace DiscuzAssistant.Pages
             if (AppState.ThreadsDirtyKey == key) AppState.ThreadsDirtyKey = null;
             TitleText.Text = string.IsNullOrEmpty(_args.Name) ? _session.Site.Name : _args.Name;
             SubText.Text = _session.Site.Name;
+            SiteAccentBar.Fill = _session.ColorBrush;
+            var cachedBoard = _session.FindBoard(_args.Fid);
+            var iconUrl = !string.IsNullOrEmpty(_args.IconUrl) ? _args.IconUrl : (cachedBoard != null ? cachedBoard.IconUrl : null);
+            var darkReady = !string.IsNullOrEmpty(_args.IconUrl) ? _args.IconIsDarkReady : (cachedBoard != null && cachedBoard.IconIsDarkReady);
+            var colorHex = !string.IsNullOrEmpty(_args.ColorHex) ? _args.ColorHex : (cachedBoard != null ? cachedBoard.ColorHex : null);
+            ApplyBoardHeaderIcon(TitleText.Text, iconUrl, darkReady, colorHex);
             Reset();
         }
 
@@ -105,10 +112,30 @@ namespace DiscuzAssistant.Pages
             }
         }
 
+        private void ApplyBoardHeaderIcon(string name, string iconUrl, bool iconIsDarkReady, string colorHex)
+        {
+            var n = (name ?? "").Trim();
+            BoardIconBox.FallbackText = n.Length == 0 ? (_session != null ? _session.Initial : "?") : StringInfo.GetNextTextElement(n);
+            Brush fallbackBrush = _session != null ? _session.ColorBrush : MetroColors.NeutralTile;
+            if (!string.IsNullOrEmpty(colorHex))
+            {
+                var hex = colorHex.Trim().TrimStart('#');
+                if (hex.Length == 6)
+                {
+                    fallbackBrush = AppPalette.Brush("#" + hex);
+                }
+            }
+            BoardIconBox.FallbackBrush = fallbackBrush;
+            BoardIconBox.LightBacking = !iconIsDarkReady;
+            BoardIconBox.IconUrl = iconUrl;
+        }
+
         private void Reset()
         {
             _page = 0;
             _lastPage = false;
+            SubBoardsPanel.Visibility = Visibility.Collapsed;
+            SubBoardsList.ItemsSource = null;
             _list = new IncrementalList<ThreadItem>(LoadNextPageAsync);
             TheList.ItemsSource = _list;
             EmptyPanel.Visibility = Visibility.Collapsed;
@@ -200,12 +227,40 @@ namespace DiscuzAssistant.Pages
                     {
                         TitleText.Text = data.ForumName;
                     }
+                    var cachedBoard = _session.FindBoard(_args.Fid);
+                    if (!string.IsNullOrEmpty(data.ForumIconUrl) && cachedBoard != null && string.IsNullOrEmpty(cachedBoard.IconUrl))
+                    {
+                        cachedBoard.IconUrl = data.ForumIconUrl;
+                        cachedBoard.IconIsDarkReady = data.ForumIconIsDarkReady;
+                    }
+                    var resolvedIcon = !string.IsNullOrEmpty(data.ForumIconUrl)
+                        ? data.ForumIconUrl
+                        : (!string.IsNullOrEmpty(_args.IconUrl) ? _args.IconUrl : (cachedBoard != null ? cachedBoard.IconUrl : null));
+                    var resolvedDarkReady = !string.IsNullOrEmpty(data.ForumIconUrl)
+                        ? data.ForumIconIsDarkReady
+                        : (!string.IsNullOrEmpty(_args.IconUrl) ? _args.IconIsDarkReady : (cachedBoard != null && cachedBoard.IconIsDarkReady));
+                    var resolvedColor = !string.IsNullOrEmpty(data.ForumColorHex)
+                        ? data.ForumColorHex
+                        : (!string.IsNullOrEmpty(_args.ColorHex) ? _args.ColorHex : (cachedBoard != null ? cachedBoard.ColorHex : null));
+                    ApplyBoardHeaderIcon(TitleText.Text, resolvedIcon, resolvedDarkReady, resolvedColor);
+
+                    if (data.SubBoards != null && data.SubBoards.Count > 0)
+                    {
+                        SubBoardsList.ItemsSource = data.SubBoards;
+                        SubBoardsPanel.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        SubBoardsPanel.Visibility = Visibility.Collapsed;
+                        SubBoardsList.ItemsSource = null;
+                    }
+
                     if (data.ThreadsCount > 0)
                     {
                         SubText.Text = string.Format("{0} · 共 {1} 个主题", _session.Site.Name, NumFmt.Compact(data.ThreadsCount));
                     }
                     LoadingPanel.Visibility = Visibility.Collapsed;
-                    if (data.Threads.Count == 0)
+                    if (data.Threads.Count == 0 && (data.SubBoards == null || data.SubBoards.Count == 0))
                     {
                         EmptyTitle.Text = "这个板块还没有帖子";
                         EmptyHint.Text = "点击下方按钮刷新，或稍后再试。";
@@ -238,6 +293,24 @@ namespace DiscuzAssistant.Pages
                 SystemTray.SetProgress(false);
                 UpdateBar();
             }
+        }
+
+        private void OnSubBoardClick(object sender, RoutedEventArgs e)
+        {
+            var board = ((FrameworkElement)sender).Tag as Board;
+            if (board == null || board.IsGroup)
+            {
+                return;
+            }
+            Nav.Go(typeof(ThreadsPage), new BoardNavArgs
+            {
+                Host = _args.Host,
+                Fid = board.Fid,
+                Name = board.Name,
+                IconUrl = board.IconUrl,
+                IconIsDarkReady = board.IconIsDarkReady,
+                ColorHex = board.ColorHex
+            });
         }
 
         private void OnThreadClick(object sender, ItemClickEventArgs e)

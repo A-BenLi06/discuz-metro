@@ -12,6 +12,9 @@ namespace DiscuzAssistant.Models
     /// </summary>
     public class ThreadItem
     {
+        private static readonly SolidColorBrush ActiveReplyBrush = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
+        private static readonly SolidColorBrush MutedReplyBrush = new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
+
         public string Tid { get; set; }
 
         public string Subject { get; set; }
@@ -75,6 +78,47 @@ namespace DiscuzAssistant.Models
                 var rel = TimeFmt.Relative(Dateline);
                 if (!string.IsNullOrEmpty(rel)) parts.Add(rel);
                 if (Replies > 0) parts.Add("回复 " + NumFmt.Compact(Replies));
+                return string.Join(" · ", parts);
+            }
+        }
+
+        public string ReplyCountText
+        {
+            get { return NumFmt.Compact(Replies); }
+        }
+
+        public Visibility ReplyColumnVisibility
+        {
+            get { return Replies > 0 || Views > 0 ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
+        public SolidColorBrush ReplyAccentBrush
+        {
+            get { return Replies >= 20 ? MetroColors.AccentLink : (Replies > 0 ? ActiveReplyBrush : MutedReplyBrush); }
+        }
+
+        public string CompactMeta
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (!string.IsNullOrEmpty(Author)) parts.Add(Author);
+                var rel = TimeFmt.Relative(Dateline);
+                if (!string.IsNullOrEmpty(rel)) parts.Add(rel);
+                if (Views > 0) parts.Add("查看 " + NumFmt.Compact(Views));
+                return string.Join(" · ", parts);
+            }
+        }
+
+        public string LibraryCompactMeta
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (!string.IsNullOrEmpty(ForumName)) parts.Add(ForumName);
+                if (!string.IsNullOrEmpty(Author)) parts.Add(Author);
+                var rel = TimeFmt.Relative(Dateline);
+                if (!string.IsNullOrEmpty(rel)) parts.Add(rel);
                 return string.Join(" · ", parts);
             }
         }

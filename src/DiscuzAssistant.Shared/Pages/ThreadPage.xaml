@@ -27,97 +27,104 @@
                 <TextBlock x:Name="SubText" Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="2,4,0,0" />
             </StackPanel>
 
-            <StackPanel x:Name="HeaderActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
-                        VerticalAlignment="Top" Margin="16,4,0,0">
-                <ProgressRing x:Name="Busy" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
-                    <Button x:Name="OpOnlyHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
-                            Click="OnToggleOpOnly" IsEnabled="False" AutomationProperties.Name="只看楼主">
-                        <SymbolIcon Symbol="Contact" />
-                    </Button>
-                    <TextBlock x:Name="OpOnlyHeaderLabel" Text="楼主" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
+            <ScrollViewer x:Name="HeaderActionsScroll" Grid.Row="0" Grid.Column="2"
+                          HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
+                          VerticalAlignment="Top" Margin="12,4,0,0">
+                <StackPanel x:Name="HeaderActions" Orientation="Horizontal">
+                    <ProgressRing x:Name="Busy" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <StackPanel Margin="0,0,12,0" HorizontalAlignment="Center">
+                        <Button x:Name="OpOnlyHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                                Click="OnToggleOpOnly" IsEnabled="False" AutomationProperties.Name="只看楼主">
+                            <SymbolIcon Symbol="Contact" />
+                        </Button>
+                        <TextBlock x:Name="OpOnlyHeaderLabel" Text="楼主" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0" HorizontalAlignment="Center">
+                        <Button x:Name="BookmarkHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                                Click="OnBookmark" IsEnabled="False" AutomationProperties.Name="收藏">
+                            <SymbolIcon x:Name="BookmarkHeaderIcon" Symbol="OutlineStar" />
+                        </Button>
+                        <TextBlock x:Name="BookmarkHeaderLabel" Text="收藏" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0" HorizontalAlignment="Center">
+                        <Button x:Name="ReplyHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                                Click="OnOpenReply" IsEnabled="False" AutomationProperties.Name="回复">
+                            <SymbolIcon Symbol="Message" />
+                        </Button>
+                        <TextBlock Text="回复" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0" HorizontalAlignment="Center">
+                        <Button x:Name="FontHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                                Click="OnOpenReadingPrefs" AutomationProperties.Name="排版设置">
+                            <TextBlock Text="Aa" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+                            <FlyoutBase.AttachedFlyout>
+                                <Flyout x:Name="ReadingFlyout">
+                                    <StackPanel Width="256">
+                                        <TextBlock Text="正文字号" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,8" />
+                                        <Grid Margin="0,0,0,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="Size14Btn" Content="小" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize14" />
+                                            <Button x:Name="Size16Btn" Grid.Column="2" Content="标准" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize16" />
+                                            <Button x:Name="Size18Btn" Grid.Column="4" Content="大" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize18" />
+                                            <Button x:Name="Size20Btn" Grid.Column="6" Content="特大" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize20" />
+                                        </Grid>
+                                        <TextBlock Text="行距" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,8" />
+                                        <Grid Margin="0,0,0,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="Line0Btn" Content="紧凑" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine0" />
+                                            <Button x:Name="Line1Btn" Grid.Column="2" Content="舒适" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine1" />
+                                            <Button x:Name="Line2Btn" Grid.Column="4" Content="宽松" Foreground="White" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine2" />
+                                        </Grid>
+                                        <ToggleSwitch x:Name="NoImageToggle" Header="省流无图模式" OnContent="仅点击后加载图片"
+                                                      OffContent="自动加载帖子图片" Toggled="OnNoImageToggled" />
+                                    </StackPanel>
+                                </Flyout>
+                            </FlyoutBase.AttachedFlyout>
+                        </Button>
+                        <TextBlock Text="排版" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0" HorizontalAlignment="Center">
+                        <Button x:Name="ShareHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
+                                Click="OnShare" IsEnabled="False" AutomationProperties.Name="分享">
+                            <SymbolIcon Symbol="ReShare" />
+                        </Button>
+                        <TextBlock Text="分享" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                        <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnRefresh" AutomationProperties.Name="刷新">
+                            <SymbolIcon Symbol="Refresh" />
+                        </Button>
+                        <TextBlock Text="刷新" FontSize="11.5" Foreground="#CCFFFFFF"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
                 </StackPanel>
-                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
-                    <Button x:Name="BookmarkHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
-                            Click="OnBookmark" IsEnabled="False" AutomationProperties.Name="收藏">
-                        <SymbolIcon x:Name="BookmarkHeaderIcon" Symbol="OutlineStar" />
-                    </Button>
-                    <TextBlock x:Name="BookmarkHeaderLabel" Text="收藏" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
-                    <Button x:Name="ReplyHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
-                            Click="OnOpenReply" IsEnabled="False" AutomationProperties.Name="回复">
-                        <SymbolIcon Symbol="Message" />
-                    </Button>
-                    <TextBlock Text="回复" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
-                    <Button x:Name="FontHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
-                            Click="OnOpenReadingPrefs" AutomationProperties.Name="排版设置">
-                        <TextBlock Text="Aa" FontSize="15" FontWeight="SemiBold" Foreground="White" />
-                        <FlyoutBase.AttachedFlyout>
-                            <Flyout x:Name="ReadingFlyout">
-                                <StackPanel Width="256">
-                                    <TextBlock Text="正文字号" Style="{StaticResource SubHeaderTextStyle}" Margin="0,0,0,8" />
-                                    <Grid Margin="0,0,0,14">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="6" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="6" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="6" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Button x:Name="Size14Btn" Content="小" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize14" />
-                                        <Button x:Name="Size16Btn" Grid.Column="2" Content="标准" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize16" />
-                                        <Button x:Name="Size18Btn" Grid.Column="4" Content="大" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize18" />
-                                        <Button x:Name="Size20Btn" Grid.Column="6" Content="特大" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnSize20" />
-                                    </Grid>
-                                    <TextBlock Text="行距" Style="{StaticResource SubHeaderTextStyle}" Margin="0,0,0,8" />
-                                    <Grid Margin="0,0,0,14">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="6" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="6" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Button x:Name="Line0Btn" Content="紧凑" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine0" />
-                                        <Button x:Name="Line1Btn" Grid.Column="2" Content="舒适" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine1" />
-                                        <Button x:Name="Line2Btn" Grid.Column="4" Content="宽松" Padding="4,6" HorizontalAlignment="Stretch" BorderThickness="0" Click="OnLine2" />
-                                    </Grid>
-                                    <ToggleSwitch x:Name="NoImageToggle" Header="省流无图模式" OnContent="仅点击后加载图片"
-                                                  OffContent="自动加载帖子图片" Toggled="OnNoImageToggled" />
-                                </StackPanel>
-                            </Flyout>
-                        </FlyoutBase.AttachedFlyout>
-                    </Button>
-                    <TextBlock Text="排版" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
-                    <Button x:Name="ShareHeaderButton" Style="{StaticResource MetroCircleButtonStyle}"
-                            Click="OnShare" IsEnabled="False" AutomationProperties.Name="分享">
-                        <SymbolIcon Symbol="ReShare" />
-                    </Button>
-                    <TextBlock Text="分享" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
-                </StackPanel>
-                <StackPanel HorizontalAlignment="Center">
-                    <Button Style="{StaticResource MetroCircleButtonStyle}" Click="OnRefresh" AutomationProperties.Name="刷新">
-                        <SymbolIcon Symbol="Refresh" />
-                    </Button>
-                    <TextBlock Text="刷新" FontSize="12" Foreground="#CCFFFFFF"
-                               HorizontalAlignment="Center" Margin="0,5,0,0" />
-                </StackPanel>
-            </StackPanel>
+            </ScrollViewer>
         </Grid>
 
-        <Rectangle Grid.Row="1" Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" />
+        <Grid Grid.Row="1">
+            <Rectangle Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+            <Rectangle x:Name="SiteAccentBar" Width="56" Height="2" HorizontalAlignment="Left" Fill="{ThemeResource AccentBrush}" />
+        </Grid>
 
         <!-- 全宽滚动容器（滚动条贴窗口最右边缘，无 ListViewItem 整楼灰块悬停） -->
         <Grid Grid.Row="2">
@@ -167,8 +174,8 @@
                     <ItemsControl x:Name="Posts">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
-                                        Padding="0,16,0,20" Margin="0,0,0,2">
+                                <Border BorderBrush="{Binding PostDividerBrush}" BorderThickness="{Binding PostDividerThickness}"
+                                        Padding="{Binding PostPadding}" Margin="0,0,0,2">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -177,21 +184,26 @@
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="36" Height="36" Background="{Binding AvatarBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding AuthorInitial}" FontSize="17" FontWeight="Light" Foreground="White"
+                                            <Border Width="38" Height="38" Background="{Binding AvatarBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding AuthorInitial}" FontSize="18" FontWeight="Light" Foreground="White"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Author}" FontSize="18" FontWeight="SemiBold"
-                                                           Foreground="{ThemeResource ApplicationHeaderForegroundThemeBrush}"
-                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                <Border Background="{ThemeResource AccentBrush}" Padding="6,1" Margin="8,0,0,0"
-                                                        Visibility="{Binding OpVisibility}" VerticalAlignment="Center">
-                                                    <TextBlock Text="楼主" FontSize="11" Foreground="White" />
-                                                </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Author}" FontSize="16.5" FontWeight="SemiBold"
+                                                               Foreground="#F2FFFFFF" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <Border Background="{ThemeResource AccentBrush}" Padding="6,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding OpVisibility}" VerticalAlignment="Center">
+                                                        <TextBlock Text="楼主" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding TimeText}" Visibility="{Binding TimeVisibility}"
+                                                           FontSize="12.5" Foreground="#80FFFFFF" Margin="0,2,0,0" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding FloorLabel}" Margin="10,0,4,0"
-                                                       Style="{StaticResource SecondaryItemTextStyle}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding FloorText}" Margin="10,0,4,0"
+                                                       FontSize="18" FontWeight="Light" Foreground="{Binding FloorAccentBrush}"
+                                                       VerticalAlignment="Center" />
                                             <Button Grid.Column="3" Content="···" FontSize="14" Style="{StaticResource MetroTextCommandStyle}"
                                                     Padding="8,2" MinWidth="28" MinHeight="28" Foreground="{StaticResource MutedTextBrush}"
                                                     VerticalAlignment="Center" Tag="{Binding}" Click="OnPostMenuClick"
@@ -199,7 +211,7 @@
                                         </Grid>
                                         <TextBlock Text="{Binding Subject}" Visibility="{Binding PostSubjectVisibility}"
                                                    FontSize="16" FontWeight="SemiBold" Foreground="White"
-                                                   TextWrapping="Wrap" Margin="0,10,0,0" />
+                                                   TextWrapping="Wrap" Margin="0,12,0,0" />
                                         <StackPanel Loaded="OnBodyLoaded" DataContextChanged="OnBodyChanged" Margin="0,12,0,0" />
                                     </StackPanel>
                                 </Border>
@@ -207,7 +219,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Border x:Name="FooterNav" Visibility="Collapsed" Padding="0,20,0,32">
+                    <Border x:Name="FooterNav" Visibility="Collapsed" BorderBrush="{StaticResource SubtleDividerBrush}"
+                            BorderThickness="0,1,0,0" Padding="0,20,0,32" Margin="0,8,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -215,11 +228,11 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="FooterPrevButton" Content="←" FontSize="17"
+                            <Button x:Name="FooterPrevButton" Content="←" FontSize="16"
                                     Style="{StaticResource MetroCircleButtonStyle}" Click="OnPrevPage"
                                     AutomationProperties.Name="上一页" />
                             <Button x:Name="FooterPageButton" Grid.Column="1" HorizontalAlignment="Center"
-                                    Style="{StaticResource MetroTextCommandStyle}" FontSize="18" FontWeight="Light"
+                                    Style="{StaticResource MetroTextCommandStyle}" FontSize="17" FontWeight="Light"
                                     Click="OnOpenPageJump">
                                 <FlyoutBase.AttachedFlyout>
                                     <Flyout x:Name="JumpFlyout">

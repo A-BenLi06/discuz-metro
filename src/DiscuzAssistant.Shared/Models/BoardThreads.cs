@@ -15,10 +15,19 @@ namespace DiscuzAssistant.Models
 
         public int PerPage { get; set; }
 
+        public string ForumIconUrl { get; set; }
+
+        public bool ForumIconIsDarkReady { get; set; }
+
+        public string ForumColorHex { get; set; }
+
+        public List<Board> SubBoards { get; set; }
+
         public List<ThreadItem> Threads { get; set; }
 
         public BoardThreads()
         {
+            SubBoards = new List<Board>();
             Threads = new List<ThreadItem>();
         }
     }

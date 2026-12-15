@@ -423,8 +423,8 @@ namespace DiscuzAssistant.Helpers
             {
                 Background = MetroColors.NeutralTile,
                 BorderBrush = MetroColors.Accent,
-                BorderThickness = new Thickness(4, 0, 0, 0),
-                Padding = new Thickness(14, 10, 14, 6),
+                BorderThickness = new Thickness(3, 0, 0, 0),
+                Padding = new Thickness(14, 10, 14, 10),
                 Margin = new Thickness(0, 6, 0, 12),
                 Child = inner
             };
@@ -443,6 +443,7 @@ namespace DiscuzAssistant.Helpers
                 Text = code,
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 13.5,
+                LineHeight = 20,
                 Foreground = CodeTextBrush,
                 IsTextSelectionEnabled = true,
                 TextWrapping = TextWrapping.NoWrap
@@ -455,12 +456,20 @@ namespace DiscuzAssistant.Helpers
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = tb
             };
+            var inner = new Border
+            {
+                BorderBrush = MetroColors.AccentDark,
+                BorderThickness = new Thickness(3, 0, 0, 0),
+                Padding = new Thickness(14, 12, 14, 12),
+                Child = sv
+            };
             var border = new Border
             {
                 Background = MetroColors.ChromeSurface,
-                Padding = new Thickness(14, 10, 14, 10),
+                BorderBrush = CodeBorderBrush,
+                BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 6, 0, 12),
-                Child = sv
+                Child = inner
             };
             ctx.Host.Children.Add(border);
         }
@@ -521,6 +530,13 @@ namespace DiscuzAssistant.Helpers
                 MaxHeight = 520,
                 Stretch = Stretch.Uniform
             };
+            var imgProgress = new ProgressBar
+            {
+                IsIndeterminate = true,
+                Height = 2,
+                VerticalAlignment = VerticalAlignment.Top,
+                Visibility = Visibility.Collapsed
+            };
             var fallback = new TextBlock
             {
                 Text = "[图片加载失败，点击查看原图]",
@@ -529,18 +545,27 @@ namespace DiscuzAssistant.Helpers
                 Padding = new Thickness(10, 8, 10, 8),
                 Visibility = Visibility.Collapsed
             };
+            img.ImageOpened += (s, e) =>
+            {
+                imgProgress.IsIndeterminate = false;
+                imgProgress.Visibility = Visibility.Collapsed;
+            };
             img.ImageFailed += (s, e) =>
             {
+                imgProgress.IsIndeterminate = false;
+                imgProgress.Visibility = Visibility.Collapsed;
                 img.Visibility = Visibility.Collapsed;
                 fallback.Visibility = Visibility.Visible;
             };
             containerGrid.Children.Add(img);
+            containerGrid.Children.Add(imgProgress);
             containerGrid.Children.Add(fallback);
 
             Border placeholder = null;
             bool loaded = !ctx.NoImageMode;
             if (loaded)
             {
+                imgProgress.Visibility = Visibility.Visible;
                 img.Source = new BitmapImage(displaySrc);
             }
             else
@@ -582,6 +607,8 @@ namespace DiscuzAssistant.Helpers
             var frame = new Border
             {
                 Background = MetroColors.ChromeSurface,
+                BorderBrush = CodeBorderBrush,
+                BorderThickness = loaded ? new Thickness(1) : new Thickness(0),
                 Margin = new Thickness(0, 6, 0, 12),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Child = containerGrid
@@ -595,6 +622,9 @@ namespace DiscuzAssistant.Helpers
                 {
                     loaded = true;
                     if (placeholder != null) placeholder.Visibility = Visibility.Collapsed;
+                    frame.BorderThickness = new Thickness(1);
+                    imgProgress.IsIndeterminate = true;
+                    imgProgress.Visibility = Visibility.Visible;
                     img.Visibility = Visibility.Visible;
                     img.Source = new BitmapImage(capturedDisplay);
                     return;

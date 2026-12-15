@@ -17,10 +17,12 @@ namespace DiscuzAssistant.ViewModels
     /// </summary>
     public class ForumSession : ObservableBase
     {
+        private readonly bool _customApi;
         private bool _isLoading;
         private string _status;
         private UserProfile _profile;
         private bool _loggedIn;
+        private Task _iconTask;
 
         public ForumSite Site { get; private set; }
 
@@ -77,12 +79,17 @@ namespace DiscuzAssistant.ViewModels
         public ForumSession(ForumSite site, IForumProvider api)
         {
             Site = site;
+            _customApi = api != null;
             Site.PropertyChanged += (sender, e) =>
             {
                 if (e.PropertyName == "Name")
                 {
                     Raise("SiteName");
                     Raise("Initial");
+                }
+                else if (e.PropertyName == "IconUrl")
+                {
+                    Raise("SiteIconUrl");
                 }
             };
             Api = api ?? (site.Engine == ForumEngine.Discourse ? (IForumProvider)new DiscourseApi(site.BaseUrl) : new DiscuzApi(site.BaseUrl));
@@ -110,6 +117,20 @@ namespace DiscuzAssistant.ViewModels
             get { return Site.Name; }
         }
 
+        public string SiteIconUrl
+        {
+            get { return Site.IconUrl; }
+        }
+
+        public Board FindBoard(string fid)
+        {
+            if (string.IsNullOrEmpty(fid))
+            {
+                return null;
+            }
+            return Boards.FirstOrDefault(b => b.Fid == fid && !b.IsGroup);
+        }
+
         public bool IsLoading
         {
             get { return _isLoading; }
@@ -131,7 +152,12 @@ namespace DiscuzAssistant.ViewModels
         public bool LoggedIn
         {
             get { return _loggedIn && (!(Api is DiscourseApi) || ((DiscourseApi)Api).HasKey); }
-            private set { Set(ref _loggedIn, value); Raise("LoggedInText"); Raise("AccountSummary"); Raise("AccountActionLabel"); }
+            private set { Set(ref _loggedIn, value); Raise("LoggedInText"); Raise("AccountSummary"); Raise("AccountActionLabel"); Raise("LoggedInDotVisibility"); }
+        }
+
+        public Visibility LoggedInDotVisibility
+        {
+            get { return LoggedIn ? Visibility.Visible : Visibility.Collapsed; }
         }
 
         public string LoggedInText
@@ -223,7 +249,11 @@ namespace DiscuzAssistant.ViewModels
                     {
                         ApplyBoards(cached);
                         Status = null;
-                        if (await SiteCache.IsFreshAsync(Host)) return;
+                        if (await SiteCache.IsFreshAsync(Host))
+                        {
+                            TriggerSiteIconDiscovery(false);
+                            return;
+                        }
                     }
                 }
 
@@ -234,6 +264,7 @@ namespace DiscuzAssistant.ViewModels
                     await SiteCache.SaveAsync(Host, boards);
                     UpdateLoginState();
                     Status = null;
+                    TriggerSiteIconDiscovery(forceRefresh);
                 }
                 catch (Exception ex)
                 {
@@ -243,6 +274,38 @@ namespace DiscuzAssistant.ViewModels
             finally
             {
                 IsLoading = false;
+            }
+        }
+
+        private void TriggerSiteIconDiscovery(bool forceRefresh)
+        {
+            if (_customApi)
+            {
+                return;
+            }
+            if (!forceRefresh && !string.IsNullOrEmpty(Site.IconUrl))
+            {
+                return;
+            }
+            if (_iconTask != null && !_iconTask.IsCompleted)
+            {
+                return;
+            }
+            _iconTask = DiscoverSiteIconCoreAsync();
+        }
+
+        private async Task DiscoverSiteIconCoreAsync()
+        {
+            try
+            {
+                var discovered = await SiteIconResolver.DiscoverAsync(Site);
+                if (!string.IsNullOrEmpty(discovered))
+                {
+                    await AppState.PersistSiteIconAsync(Site, discovered);
+                }
+            }
+            catch
+            {
             }
         }
 
@@ -318,7 +381,7 @@ namespace DiscuzAssistant.ViewModels
                     SiteStateStore.Clear(Host);
                 }
             }
-            Raise("LoggedInText"); Raise("AccountSummary"); Raise("AccountActionLabel");
+            Raise("LoggedInText"); Raise("AccountSummary"); Raise("AccountActionLabel"); Raise("LoggedInDotVisibility");
         }
 
         /// <summary>登录成功后调用。</summary>

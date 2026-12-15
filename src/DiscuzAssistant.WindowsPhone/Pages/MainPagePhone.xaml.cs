@@ -10,7 +10,7 @@ using Windows.UI.Xaml.Navigation;
 namespace DiscuzAssistant.WindowsPhone.Pages
 {
     /// <summary>
-    /// 手机端聚合首页（Pivot）：我的论坛 + 每个论坛一个分区（wp81 重构，不缩放 Windows 页面）。
+    /// 手机端聚合首页（原生 WP 8.1 Hub / Panorama 垂直循环分栏，右侧可见相邻一列）。
     /// </summary>
     public sealed partial class MainPagePhone : Page
     {
@@ -30,15 +30,14 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             {
                 _initialized = true;
                 await AppState.InitializeAsync();
-                OverviewList.ItemsSource = AppState.Sessions;
-                BuildPivotSections();
+                BuildHubSections();
                 KickLoads(false);
             }
-            else if (AppState.SectionsDirty)
+            else if (AppState.SectionsDirty || TheHub.Sections.Count == 0)
             {
                 AppState.SectionsDirty = false;
-                BuildPivotSections();
-                await UpdateOverviewCountsAsync();
+                BuildHubSections();
+                KickLoads(false);
             }
             else
             {
@@ -57,50 +56,61 @@ namespace DiscuzAssistant.WindowsPhone.Pages
                 }
                 else
                 {
-                    await UpdateOverviewCountsAsync();
+                    await AppState.Overview.RefreshCountsAsync();
                 }
             }
         }
 
-        private async Task UpdateOverviewCountsAsync()
-        {
-            await AppState.Overview.RefreshCountsAsync();
-            SiteCountBadge.Text = AppState.Overview.SiteCountText;
-            BookmarkCountBadge.Text = AppState.Overview.BookmarkCountText;
-            LatestTileSubtitle.Text = AppState.Overview.LatestSubtitle;
-            SavedTileSubtitle.Text = AppState.Overview.SavedSubtitle;
-        }
-
         private async Task RefreshTilesAfterLoadAsync(IList<Task> tasks)
         {
-            await UpdateOverviewCountsAsync();
+            await AppState.Overview.RefreshCountsAsync();
             if (tasks != null && tasks.Count > 0)
             {
                 try { await Task.WhenAll(tasks); }
                 catch { }
-                await UpdateOverviewCountsAsync();
+                await AppState.Overview.RefreshCountsAsync();
             }
         }
 
-        private void BuildPivotSections()
+        private void BuildHubSections()
         {
-            for (var i = ThePivot.Items.Count - 1; i >= 1; i--)
-            {
-                ThePivot.Items.RemoveAt(i);
-            }
+            TheHub.Sections.Clear();
 
+            var overview = new HubSection
+            {
+                Header = Strings.Get("MyForums"),
+                Tag = "overview",
+                IsHeaderInteractive = false,
+                Padding = new Thickness(0, 0, 12, 16),
+                ContentTemplate = (DataTemplate)Resources["PhoneOverviewSectionTemplate"]
+            };
+            overview.DataContext = AppState.Overview;
+            TheHub.Sections.Add(overview);
+
+            var forumTemplate = (DataTemplate)Resources["ForumHubTemplate"];
             foreach (var s in AppState.Sessions)
             {
-                var session = s;
-                var pivot = new PivotItem
+                var section = new HubSection
                 {
-                    Header = session.Site.Name,
-                    Content = session,
-                    ContentTemplate = (DataTemplate)Resources["ForumPivotTemplate"],
-                    Tag = session.Host
+                    Header = s.Site.Name,
+                    Tag = s.Host,
+                    IsHeaderInteractive = true,
+                    Padding = new Thickness(0, 0, 12, 16),
+                    ContentTemplate = forumTemplate
                 };
-                ThePivot.Items.Add(pivot);
+                section.DataContext = s;
+                TheHub.Sections.Add(section);
             }
+        }
+
+        private void OnSectionHeaderClick(object sender, HubSectionHeaderClickEventArgs e)
+        {
+            var host = e.Section.Tag as string;
+            if (string.IsNullOrEmpty(host) || host == "overview")
+            {
+                return;
+            }
+            Nav.Go(typeof(DiscuzAssistant.Pages.BoardsPage), new SiteNavArgs { Host = host });
         }
 
         private void OnAllBoards(object sender, RoutedEventArgs e)
@@ -108,6 +118,24 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             var key = ((FrameworkElement)sender).Tag as string;
             if (key != null)
                 Nav.Go(typeof(DiscuzAssistant.Pages.BoardsPage), new SiteNavArgs { Host = key });
+        }
+
+        private void OnHeroBoardClick(object sender, RoutedEventArgs e)
+        {
+            var session = ((FrameworkElement)sender).Tag as ForumSession;
+            if (session != null && session.HeroBoard != null && !session.HeroBoard.IsGroup)
+            {
+                var hb = session.HeroBoard;
+                Nav.Go(typeof(DiscuzAssistant.Pages.ThreadsPage), new BoardNavArgs
+                {
+                    Host = session.Host,
+                    Fid = hb.Fid,
+                    Name = hb.Name,
+                    IconUrl = hb.IconUrl,
+                    IconIsDarkReady = hb.IconIsDarkReady,
+                    ColorHex = hb.ColorHex
+                });
+            }
         }
 
         private void OnBoardClick(object sender, ItemClickEventArgs e)
@@ -119,8 +147,15 @@ namespace DiscuzAssistant.WindowsPhone.Pages
             {
                 return;
             }
-            Nav.Go(typeof(DiscuzAssistant.Pages.ThreadsPage),
-                new BoardNavArgs { Host = session.Host, Fid = board.Fid, Name = board.Name });
+            Nav.Go(typeof(DiscuzAssistant.Pages.ThreadsPage), new BoardNavArgs
+            {
+                Host = session.Host,
+                Fid = board.Fid,
+                Name = board.Name,
+                IconUrl = board.IconUrl,
+                IconIsDarkReady = board.IconIsDarkReady,
+                ColorHex = board.ColorHex
+            });
         }
 
         private void OnSiteClick(object sender, ItemClickEventArgs e)
@@ -159,12 +194,12 @@ namespace DiscuzAssistant.WindowsPhone.Pages
 
         private void OnLibrary(object sender, RoutedEventArgs e)
         {
-            Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage));
+            Nav.Go(typeof(LibraryPagePhone));
         }
 
         private void OnBookmarks(object sender, RoutedEventArgs e)
         {
-            Nav.Go(typeof(DiscuzAssistant.Pages.LibraryPage), DiscuzAssistant.Pages.LibraryPage.BookmarksView);
+            Nav.Go(typeof(LibraryPagePhone), DiscuzAssistant.Pages.LibraryPage.BookmarksView);
         }
 
         private void OnManage(object sender, RoutedEventArgs e)

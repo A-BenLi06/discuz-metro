@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
-  <Identity Name="DiscuzAssistantMetro" Publisher="CN=DiscuzAssistant" Version="1.4.0.0" />
+  <Identity Name="DiscuzAssistantMetro" Publisher="CN=DiscuzAssistant" Version="1.4.2.0" />
   <mp:PhoneIdentity PhoneProductId="B0C1D2E3-4F50-4A61-8273-9C8D7E6F5A4B" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>论坛助手Metro</DisplayName>
@@ -28,7 +28,7 @@
     </Application>
   </Applications>
   <Capabilities>
-    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
   </Capabilities>
 </Package>

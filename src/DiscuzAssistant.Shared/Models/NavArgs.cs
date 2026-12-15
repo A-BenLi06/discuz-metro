@@ -18,6 +18,12 @@ namespace DiscuzAssistant.Models
         public string Fid { get; set; }
 
         public string Name { get; set; }
+
+        public string IconUrl { get; set; }
+
+        public bool IconIsDarkReady { get; set; }
+
+        public string ColorHex { get; set; }
     }
 
     /// <summary>帖子详情页导航参数。</summary>

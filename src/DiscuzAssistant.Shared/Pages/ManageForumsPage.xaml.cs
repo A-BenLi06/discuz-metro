@@ -241,7 +241,9 @@ namespace DiscuzAssistant.Pages
                 await SiteCache.ClearAsync(s.Host);
                 s.BoardsDirty = true;
             }
-            ErrorBar.ShowSuccess("缓存已清空，返回首页会重新从网络加载。");
+            await IconCache.ClearAsync();
+            await AppState.ClearSiteIconsAsync();
+            ErrorBar.ShowSuccess("缓存与图标已清空，返回首页会重新从网络加载。");
         }
 
         private void OnBack(object sender, RoutedEventArgs e)

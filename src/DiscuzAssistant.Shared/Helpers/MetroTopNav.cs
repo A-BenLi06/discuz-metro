@@ -61,13 +61,14 @@ namespace DiscuzAssistant.Helpers
         {
             bool active = currentKey == key;
             var grid = new Grid();
-            grid.Children.Add(new SymbolIcon(symbol)
+            var contentGrid = new Grid { Margin = new Thickness(12, 10, 12, 10) };
+            contentGrid.Children.Add(new SymbolIcon(symbol)
             {
                 Foreground = new SolidColorBrush(Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top
             });
-            grid.Children.Add(new TextBlock
+            contentGrid.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 14,
@@ -75,19 +76,32 @@ namespace DiscuzAssistant.Helpers
                 Foreground = new SolidColorBrush(Colors.White),
                 VerticalAlignment = VerticalAlignment.Bottom
             });
+            grid.Children.Add(contentGrid);
+            if (active)
+            {
+                grid.Children.Add(new Border
+                {
+                    Height = 3,
+                    Background = new SolidColorBrush(Colors.White),
+                    VerticalAlignment = VerticalAlignment.Bottom
+                });
+            }
 
             var btn = new Button
             {
                 Width = 124,
                 Height = 68,
                 Margin = new Thickness(0, 0, 10, 0),
-                Padding = new Thickness(12, 10, 12, 10),
-                BorderThickness = new Thickness(0),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalContentAlignment = VerticalAlignment.Stretch,
                 Background = active ? MetroColors.Accent : MetroColors.NeutralTile,
                 Content = grid
             };
+            object tileStyle;
+            if (Application.Current != null && Application.Current.Resources != null &&
+                Application.Current.Resources.TryGetValue("MetroTileButtonStyle", out tileStyle) &&
+                tileStyle is Style)
+            {
+                btn.Style = (Style)tileStyle;
+            }
             btn.Click += (s, e) =>
             {
                 if (page.TopAppBar != null) page.TopAppBar.IsOpen = false;

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using DiscuzAssistant.Helpers;
+using DiscuzAssistant.Models;
 using DiscuzAssistant.Services;
 using Windows.ApplicationModel.Activation;
 using Windows.Data.Json;
@@ -35,6 +36,8 @@ namespace Forum.ProtocolChecks
                 checks.Add("PASS Discuz login, search, reply and new topic");
                 await CheckBookmarksAsync();
                 checks.Add("PASS local bookmarks isolated by installation path");
+                await CheckIconsAsync();
+                checks.Add("PASS board, sub-board, site icon parsing, cache roundtrip and ICO transcoding");
             }
             catch (Exception ex) { checks.Add("FAIL " + ex); }
             status.Text = string.Join("\n", checks);
@@ -156,6 +159,103 @@ namespace Forum.ProtocolChecks
             var entry = (await BookmarkStore.ListAsync()).Single();
             Expect(entry.Host == Site + "/other" && entry.Subject == "two", "site-qualified bookmark");
             Expect(!await BookmarkStore.ToggleAsync(entry.Host, entry.Tid, entry.Subject), "remove bookmark");
+        }
+
+        private static async Task CheckIconsAsync()
+        {
+            var baseUri = new Uri(Site + "/");
+            var dzVars = JsonObject.Parse("{" +
+                "\"catlist\":[{\"fid\":\"1\",\"name\":\"Cat\",\"forums\":[\"10\"]}]," +
+                "\"forumlist\":[{" +
+                    "\"fid\":\"10\",\"name\":\"Main &amp; Tech\",\"type\":\"forum\",\"threads\":\"5\",\"posts\":\"8\",\"todayposts\":\"1\"," +
+                    "\"icon\":\"https://forums.example.invalid/community/data/attachment/common/../../../template/metro/icon10.png\"," +
+                    "\"sublist\":[{\"fid\":\"11\",\"name\":\"Sub Html\",\"icon\":\"<img src=\\\"6d/common_11_icon.png\\\" />\",\"threads\":\"2\",\"posts\":\"3\",\"todayposts\":\"1\"}]" +
+                "},{" +
+                    "\"fid\":\"12\",\"name\":\"Svg Skip\",\"type\":\"forum\",\"icon\":\"/assets/logo.svg\"" +
+                "}]}");
+            var dzBoards = DiscuzApi.ParseForumIndex(dzVars, baseUri);
+            var b10 = dzBoards.Single(b => b.Fid == "10");
+            var b11 = dzBoards.Single(b => b.Fid == "11");
+            var b12 = dzBoards.Single(b => b.Fid == "12");
+            Expect(b10.Name == "Main & Tech", "discuz html decode");
+            Expect(b10.IconUrl == "https://forums.example.invalid/community/template/metro/icon10.png", "discuz .. path normalization");
+            Expect(b11.Depth == 1 && b11.ParentFid == "10", "discuz nested sublist parent");
+            Expect(b11.IconUrl == "https://forums.example.invalid/community/data/attachment/common/6d/common_11_icon.png", "discuz img html & bare icon normalization");
+            Expect(b12.IconUrl == null, "discuz skip unsupported svg");
+
+            var dzFilter = new FixtureFilter((req, form) =>
+            {
+                var q = new WwwFormUrlDecoder(req.RequestUri.Query.Substring(1));
+                if (q.GetFirstValueByName("module") == "forumdisplay")
+                {
+                    return "{\"Variables\":{\"formhash\":\"hash\",\"tpp\":\"20\"," +
+                        "\"forum\":{\"name\":\"Main\",\"threads\":\"5\",\"icon\":\"common/common_10_icon.png\"}," +
+                        "\"sublist\":[{\"fid\":\"11\",\"name\":\"SubOne\",\"icon\":\"/custom/sub11.png\",\"threads\":\"2\",\"posts\":\"9\",\"todayposts\":\"1\"}]," +
+                        "\"forum_threadlist\":[]}}";
+                }
+                throw new InvalidOperationException(req.RequestUri.Query);
+            });
+            using (var dz = new DiscuzApi(Site, dzFilter))
+            {
+                var dt = await dz.GetThreadsAsync("10", 1, 20);
+                Expect(dt.ForumIconUrl == "https://forums.example.invalid/community/data/attachment/common/common_10_icon.png", "discuz forumdisplay icon");
+                Expect(dt.SubBoards.Count == 1 && dt.SubBoards[0].IconUrl == "https://forums.example.invalid/custom/sub11.png", "discuz forumdisplay sublist icon");
+            }
+
+            var dcFilter = new FixtureFilter((req, form) =>
+            {
+                if (req.RequestUri.AbsolutePath == "/community/categories.json")
+                {
+                    return "{\"category_list\":{\"categories\":[{" +
+                        "\"id\":3,\"name\":\"Announcements\",\"slug\":\"ann\",\"color\":\"00AEEF\",\"topic_count\":10,\"post_count\":20," +
+                        "\"uploaded_logo\":{\"url\":\"/uploads/light.png\"}," +
+                        "\"uploaded_logo_dark\":{\"url\":\"/uploads/dark.png\"}," +
+                        "\"subcategory_list\":[{\"id\":4,\"parent_category_id\":3,\"name\":\"SubCat\",\"slug\":\"subcat\",\"color\":\"12A89D\",\"topic_count\":2,\"post_count\":4,\"uploaded_logo\":{\"url\":\"/uploads/sub.png\"}}]" +
+                        "}]}}";
+                }
+                if (req.RequestUri.AbsolutePath == "/community/c/ann/3/l/latest.json")
+                {
+                    return "{\"topic_list\":{\"per_page\":30,\"topics\":[]}}";
+                }
+                throw new InvalidOperationException(req.RequestUri.AbsolutePath);
+            });
+            using (var dc = new DiscourseApi(Site, dcFilter))
+            {
+                dc.ForgetKey();
+                var dcBoards = await dc.GetForumIndexAsync();
+                var c3 = dcBoards.Single(b => b.Fid == "3");
+                var c4 = dcBoards.Single(b => b.Fid == "4");
+                Expect(c3.IconUrl == "https://forums.example.invalid/uploads/dark.png" && c3.IconIsDarkReady && c3.ColorHex == "#00AEEF", "discourse dark logo & color");
+                Expect(c4.IconUrl == "https://forums.example.invalid/uploads/sub.png" && !c4.IconIsDarkReady && c4.Depth == 1, "discourse subcategory logo");
+                var dcThreads = await dc.GetThreadsAsync("3", 1, 20);
+                Expect(dcThreads.ForumIconUrl == c3.IconUrl && dcThreads.SubBoards.Count == 1 && dcThreads.SubBoards[0].Fid == "4", "discourse sub-boards in GetThreadsAsync");
+            }
+
+            var htmlCandidates = SiteIconResolver.ExtractHtmlIconCandidates(
+                "<head><link rel='mask-icon' href='/pin.svg'><link rel='icon' sizes='32x32' href='/f32.png'><link rel='apple-touch-icon' sizes='180x180' href='/apple.png'></head>",
+                baseUri);
+            Expect(htmlCandidates.Count == 2 && htmlCandidates[0] == "https://forums.example.invalid/apple.png", "html icon preference & svg filter");
+
+            const string testKey = "__icon_roundtrip_test__";
+            await SiteCache.ClearAsync(testKey);
+            await SiteCache.SaveAsync(testKey, dzBoards);
+            var reloaded = await SiteCache.LoadAsync(testKey);
+            await SiteCache.ClearAsync(testKey);
+            Expect(reloaded != null && reloaded.Single(b => b.Fid == "11").IconUrl == b11.IconUrl, "SiteCache icon roundtrip");
+
+            var sampleIco = new byte[]
+            {
+                0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+                0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x20, 0x00, 0x30, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00,
+                0x28, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00, 0x20, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0xC6, 0x72, 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00
+            };
+            var normalizedIco = await IconCache.NormalizeImagePayloadAsync(sampleIco);
+            Expect(normalizedIco != null && normalizedIco.Extension == ".png" &&
+                   normalizedIco.Bytes.Length > 8 && normalizedIco.Bytes[0] == 0x89 && normalizedIco.Bytes[1] == 0x50,
+                "ICO to PNG transcoding");
         }
     }
 

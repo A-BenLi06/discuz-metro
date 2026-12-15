@@ -144,6 +144,50 @@ namespace DiscuzAssistant.ViewModels
                 catch { session.Site.Name = previous; throw; }
             });
         }
+
+        public static async Task PersistSiteIconAsync(ForumSite site, string iconUrl)
+        {
+            if (site == null || string.Equals(site.IconUrl, iconUrl, StringComparison.Ordinal))
+            {
+                return;
+            }
+            site.IconUrl = iconUrl;
+            await Changes.WaitAsync();
+            try
+            {
+                if (Sites.Contains(site))
+                {
+                    await ForumStore.SaveAsync(Sites);
+                }
+            }
+            catch
+            {
+            }
+            finally
+            {
+                Changes.Release();
+            }
+        }
+
+        public static async Task ClearSiteIconsAsync()
+        {
+            await Changes.WaitAsync();
+            try
+            {
+                foreach (var s in Sites)
+                {
+                    s.IconUrl = null;
+                }
+                await ForumStore.SaveAsync(Sites);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                Changes.Release();
+            }
+        }
     }
 
     /// <summary>聚合视图对象（Hub 第一区绑定用）。</summary>

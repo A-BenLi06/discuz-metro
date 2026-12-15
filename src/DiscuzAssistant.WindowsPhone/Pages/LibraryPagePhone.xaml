@@ -1,0 +1,198 @@
+<Page
+    x:Class="DiscuzAssistant.WindowsPhone.Pages.LibraryPagePhone"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:DiscuzAssistant.Helpers"
+    NavigationCacheMode="Enabled"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Page.Resources>
+        <DataTemplate x:Key="ThreadRowTemplate">
+            <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
+                    Background="Transparent" Padding="0,11,0,13">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Width="4" Fill="{Binding SiteColorBrush}" Margin="0,3,12,3" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Subject}" Style="{StaticResource PrimaryItemWrapTextStyle}" />
+                        <TextBlock Text="{Binding LibraryCompactMeta}" FontSize="12.5" Foreground="#8CFFFFFF" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" MinWidth="40" Margin="10,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding ReplyColumnVisibility}">
+                        <TextBlock Text="{Binding ReplyCountText}" FontSize="19" FontWeight="Light"
+                                   Foreground="{Binding ReplyAccentBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="回复" FontSize="10" Foreground="#66FFFFFF" HorizontalAlignment="Right" />
+                    </StackPanel>
+                    <Button Grid.Column="3" Visibility="{Binding RemoveVisibility}"
+                            Style="{StaticResource MetroTextCommandStyle}"
+                            Tag="{Binding}" Click="OnRemoveBookmark" VerticalAlignment="Center"
+                            Margin="8,0,0,0" Padding="8,6" AutomationProperties.Name="取消收藏">
+                        <SymbolIcon Symbol="Delete" />
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Pivot x:Name="ThePivot" Title="主题中心" SelectionChanged="OnPivotSelectionChanged">
+            <!-- 1. 最新主题 -->
+            <PivotItem Header="最新主题">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,6">
+                        <ProgressBar x:Name="LatestBusy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,6" />
+                        <ScrollViewer x:Name="LatestFilterScroll" HorizontalScrollMode="Auto"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
+                                      VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6" Visibility="Collapsed">
+                            <StackPanel x:Name="LatestFilterPanel" Orientation="Horizontal" />
+                        </ScrollViewer>
+                        <TextBlock x:Name="LatestStatus" Style="{StaticResource SecondaryItemTextStyle}" />
+                        <Border x:Name="LatestPartialError" Visibility="Collapsed" Background="{ThemeResource NeutralTileBrush}"
+                                BorderBrush="{ThemeResource AccentBrush}" BorderThickness="4,0,0,0"
+                                Padding="10,6" Margin="0,6,0,2">
+                            <TextBlock x:Name="LatestPartialErrorText" TextWrapping="Wrap" FontSize="12.5"
+                                       Foreground="{ThemeResource ApplicationForegroundThemeBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <Grid Grid.Row="1">
+                        <ListView x:Name="LatestResults" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen"
+                                  ItemContainerStyle="{StaticResource AppListItemStyle}"
+                                  ItemTemplate="{StaticResource ThreadRowTemplate}" />
+                        <StackPanel x:Name="LatestEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,24">
+                            <SymbolIcon Symbol="List" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,10" />
+                            <TextBlock x:Name="LatestEmptyTitle" Text="暂无可显示的最新主题" Style="{StaticResource SubHeaderTextStyle}"
+                                       HorizontalAlignment="Center" TextAlignment="Center" />
+                            <TextBlock x:Name="LatestEmptyHint" Text="点击底部刷新重试，或检查已订阅站点的访问权限。"
+                                       Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap"
+                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </PivotItem>
+
+            <!-- 2. 全站搜索 -->
+            <PivotItem Header="全站搜索">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,6">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="SearchQuery" x:Uid="LibraryQuery" Style="{StaticResource AppInputStyle}"
+                                     Height="38" Margin="0" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged"
+                                     VerticalAlignment="Center" />
+                            <Button x:Name="ClearSearchButton" Grid.Column="1" Content="清除" Style="{StaticResource AppSecondaryButtonStyle}"
+                                    Height="38" Margin="6,0,0,0" Padding="12,6" Click="OnClearSearch" Visibility="Collapsed"
+                                    VerticalAlignment="Center" />
+                            <Button x:Name="SearchSubmitButton" Grid.Column="2" Content="搜索" Style="{StaticResource AppPrimaryButtonStyle}"
+                                    Height="38" Margin="6,0,0,0" Padding="14,6" Click="OnSearchClick"
+                                    VerticalAlignment="Center" />
+                        </Grid>
+
+                        <StackPanel x:Name="SearchHistoryPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="最近搜索" Style="{StaticResource SecondaryItemTextStyle}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="清空" Style="{StaticResource MetroTextCommandStyle}"
+                                        FontSize="13" MinHeight="24" Padding="6,2" Foreground="{ThemeResource AccentLinkBrush}"
+                                        Click="OnClearSearchHistory" />
+                            </Grid>
+                            <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="SearchHistoryChips" Orientation="Horizontal" />
+                            </ScrollViewer>
+                        </StackPanel>
+
+                        <ProgressBar x:Name="SearchBusy" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,6" />
+                        <ScrollViewer x:Name="SearchFilterScroll" HorizontalScrollMode="Auto"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
+                                      VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6" Visibility="Collapsed">
+                            <StackPanel x:Name="SearchFilterPanel" Orientation="Horizontal" />
+                        </ScrollViewer>
+                        <TextBlock x:Name="SearchStatus" Style="{StaticResource SecondaryItemTextStyle}" />
+                        <Border x:Name="SearchPartialError" Visibility="Collapsed" Background="{ThemeResource NeutralTileBrush}"
+                                BorderBrush="{ThemeResource AccentBrush}" BorderThickness="4,0,0,0"
+                                Padding="10,6" Margin="0,6,0,2">
+                            <TextBlock x:Name="SearchPartialErrorText" TextWrapping="Wrap" FontSize="12.5"
+                                       Foreground="{ThemeResource ApplicationForegroundThemeBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <Grid Grid.Row="1">
+                        <ListView x:Name="SearchResults" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen"
+                                  ItemContainerStyle="{StaticResource AppListItemStyle}"
+                                  ItemTemplate="{StaticResource ThreadRowTemplate}" />
+                        <StackPanel x:Name="SearchEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,24">
+                            <SymbolIcon Symbol="Find" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,10" />
+                            <TextBlock x:Name="SearchEmptyTitle" Text="输入关键词搜索全部订阅论坛" Style="{StaticResource SubHeaderTextStyle}"
+                                       HorizontalAlignment="Center" TextAlignment="Center" />
+                            <TextBlock x:Name="SearchEmptyHint" Text="支持按标题关键词同时搜索 Discuz! X 与 Discourse 站点。"
+                                       Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap"
+                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </PivotItem>
+
+            <!-- 3. 我的收藏 -->
+            <PivotItem Header="我的收藏">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,6">
+                        <TextBox x:Name="SavedFilterBox" Style="{StaticResource AppInputStyle}"
+                                 Height="38" Margin="0,0,0,8" Visibility="Collapsed"
+                                 TextChanged="OnSavedFilterChanged" />
+                        <ScrollViewer x:Name="SavedFilterScroll" HorizontalScrollMode="Auto"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
+                                      VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6" Visibility="Collapsed">
+                            <StackPanel x:Name="SavedFilterPanel" Orientation="Horizontal" />
+                        </ScrollViewer>
+                        <TextBlock x:Name="SavedStatus" Style="{StaticResource SecondaryItemTextStyle}" />
+                    </StackPanel>
+                    <Grid Grid.Row="1">
+                        <ListView x:Name="SavedResults" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen"
+                                  ItemContainerStyle="{StaticResource AppListItemStyle}"
+                                  ItemTemplate="{StaticResource ThreadRowTemplate}" />
+                        <StackPanel x:Name="SavedEmpty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,24">
+                            <SymbolIcon Symbol="Favorite" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,10" />
+                            <TextBlock x:Name="SavedEmptyTitle" Text="还没有收藏任何主题" Style="{StaticResource SubHeaderTextStyle}"
+                                       HorizontalAlignment="Center" TextAlignment="Center" />
+                            <TextBlock x:Name="SavedEmptyHint" Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap"
+                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+                            <Button x:Name="SavedGoLatestButton" Content="查看最新主题" Style="{StaticResource AppSecondaryButtonStyle}"
+                                    HorizontalAlignment="Center" Margin="0,14,0,0" Click="OnSwitchToLatest" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </PivotItem>
+        </Pivot>
+
+        <helpers:Banner x:Name="ErrorBar" VerticalAlignment="Top" Canvas.ZIndex="20" />
+    </Grid>
+
+    <Page.BottomAppBar>
+        <CommandBar>
+            <AppBarButton Icon="Refresh" Label="刷新" Click="OnRefresh" />
+        </CommandBar>
+    </Page.BottomAppBar>
+</Page>

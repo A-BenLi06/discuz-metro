@@ -11,6 +11,7 @@ namespace DiscuzAssistant.Models
     public class ForumSite : ObservableBase
     {
         private string _name;
+        private string _iconUrl;
 
         /// <summary>唯一键（规范化后的根地址）。</summary>
         public string Id { get; set; }
@@ -20,6 +21,13 @@ namespace DiscuzAssistant.Models
         {
             get { return _name; }
             set { Set(ref _name, value); }
+        }
+
+        /// <summary>站点自身图标 URL（持久化保存以便冷启动秒显示）。</summary>
+        public string IconUrl
+        {
+            get { return _iconUrl; }
+            set { Set(ref _iconUrl, value); }
         }
 
         public ForumEngine Engine { get; set; }

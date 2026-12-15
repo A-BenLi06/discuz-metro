@@ -24,6 +24,7 @@ namespace DiscuzAssistant.Pages
         private static readonly SolidColorBrush TransparentBrush = new SolidColorBrush(Colors.Transparent);
 
         private ForumSession _session;
+        private ForumSession _subscribedSession;
         private string _host;
         private string _loadedHost;
 
@@ -56,6 +57,11 @@ namespace DiscuzAssistant.Pages
 
             TitleText.Text = _session.Site.Name;
             HostText.Text = _session.Site.BaseUrl;
+            SiteAccentBar.Fill = _session.ColorBrush;
+            DetachSessionHandler();
+            _subscribedSession = _session;
+            _subscribedSession.PropertyChanged += OnSessionPropertyChanged;
+            SyncSiteIcon();
             UpdateAccountButtons();
             UpdatePinUi();
 
@@ -81,8 +87,34 @@ namespace DiscuzAssistant.Pages
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            DetachSessionHandler();
             AppShortcuts.ClearPageActions();
             base.OnNavigatedFrom(e);
+        }
+
+        private void DetachSessionHandler()
+        {
+            if (_subscribedSession != null)
+            {
+                _subscribedSession.PropertyChanged -= OnSessionPropertyChanged;
+                _subscribedSession = null;
+            }
+        }
+
+        private void OnSessionPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "SiteIconUrl" || e.PropertyName == "SiteName")
+            {
+                SyncSiteIcon();
+            }
+        }
+
+        private void SyncSiteIcon()
+        {
+            if (_session == null) return;
+            SiteIconBox.FallbackBrush = _session.ColorBrush;
+            SiteIconBox.FallbackText = _session.Initial;
+            SiteIconBox.IconUrl = _session.SiteIconUrl;
         }
 
         private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
@@ -237,7 +269,15 @@ namespace DiscuzAssistant.Pages
             {
                 return;
             }
-            Nav.Go(typeof(ThreadsPage), new BoardNavArgs { Host = _host, Fid = board.Fid, Name = board.Name });
+            Nav.Go(typeof(ThreadsPage), new BoardNavArgs
+            {
+                Host = _host,
+                Fid = board.Fid,
+                Name = board.Name,
+                IconUrl = board.IconUrl,
+                IconIsDarkReady = board.IconIsDarkReady,
+                ColorHex = board.ColorHex
+            });
         }
 
         private async void OnRefresh(object sender, RoutedEventArgs e)

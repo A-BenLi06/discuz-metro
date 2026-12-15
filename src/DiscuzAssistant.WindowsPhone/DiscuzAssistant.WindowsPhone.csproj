@@ -39,6 +39,9 @@
     <ErrorReport>prompt</ErrorReport>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Pages\LibraryPagePhone.xaml.cs">
+      <DependentUpon>LibraryPagePhone.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Pages\MainPagePhone.xaml.cs">
       <DependentUpon>MainPagePhone.xaml</DependentUpon>
     </Compile>
@@ -60,6 +63,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Page Include="Pages\LibraryPagePhone.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Pages\MainPagePhone.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

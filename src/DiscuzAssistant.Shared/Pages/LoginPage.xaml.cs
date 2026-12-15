@@ -43,6 +43,9 @@ namespace DiscuzAssistant.Pages
             }
             TitleText.Text = "账号 · " + _session.Site.Name;
             HostText.Text = _session.Site.BaseUrl;
+            SiteIconBox.FallbackBrush = _session.ColorBrush;
+            SiteIconBox.FallbackText = _session.Initial;
+            SiteIconBox.IconUrl = _session.SiteIconUrl;
             if (!string.IsNullOrWhiteSpace(_args.Hint))
             {
                 HintText.Text = _args.Hint;

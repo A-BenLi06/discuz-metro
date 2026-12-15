@@ -85,6 +85,8 @@ namespace DiscuzAssistant.Pages
                 return;
             }
 
+            SiteAccentBar.Fill = _session.ColorBrush;
+
             if (_detail == null || _detail.Tid != _args.Tid)
             {
                 TitleText.Text = string.IsNullOrEmpty(_args.Subject) ? "帖子" : _args.Subject;
@@ -133,17 +135,17 @@ namespace DiscuzAssistant.Pages
             bool compact = e.NewSize.Width < 760;
             if (compact)
             {
-                Grid.SetRow(HeaderActions, 1);
-                Grid.SetColumn(HeaderActions, 1);
-                Grid.SetColumnSpan(HeaderActions, 2);
-                HeaderActions.Margin = new Thickness(0, 10, 0, 0);
+                Grid.SetRow(HeaderActionsScroll, 1);
+                Grid.SetColumn(HeaderActionsScroll, 1);
+                Grid.SetColumnSpan(HeaderActionsScroll, 2);
+                HeaderActionsScroll.Margin = new Thickness(0, 10, 0, 0);
             }
             else
             {
-                Grid.SetRow(HeaderActions, 0);
-                Grid.SetColumn(HeaderActions, 2);
-                Grid.SetColumnSpan(HeaderActions, 1);
-                HeaderActions.Margin = new Thickness(12, 4, 0, 0);
+                Grid.SetRow(HeaderActionsScroll, 0);
+                Grid.SetColumn(HeaderActionsScroll, 2);
+                Grid.SetColumnSpan(HeaderActionsScroll, 1);
+                HeaderActionsScroll.Margin = new Thickness(12, 4, 0, 0);
             }
         }
 

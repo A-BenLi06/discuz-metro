@@ -10,7 +10,7 @@ namespace DiscuzAssistant.Services
 {
     public static class SiteCache
     {
-        private static string FileName(string key) { return "boards_" + key + ".json"; }
+        private static string FileName(string key) { return "boards_v2_" + key + ".json"; }
 
         public static async Task SaveAsync(string key, List<Board> boards)
         {
@@ -43,6 +43,10 @@ namespace DiscuzAssistant.Services
             catch (FileNotFoundException) { return false; }
         }
 
-        public static Task ClearAsync(string key) { return AppData.DeleteFileAsync(FileName(key)); }
+        public static async Task ClearAsync(string key)
+        {
+            await AppData.DeleteFileAsync(FileName(key));
+            await AppData.DeleteFileAsync("boards_" + key + ".json");
+        }
     }
 }

@@ -7,26 +7,45 @@
 
     <Page.Resources>
         <DataTemplate x:Key="GroupHeaderTemplate">
-            <TextBlock Text="{Binding Key}" FontSize="22" FontWeight="Light"
-                       Foreground="{ThemeResource ApplicationHeaderForegroundThemeBrush}"
-                       Margin="0,18,0,8" />
+            <StackPanel Orientation="Horizontal" Margin="0,24,0,8">
+                <Rectangle Width="4" Height="16" Fill="{ThemeResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Key}" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{ThemeResource AccentLinkBrush}" VerticalAlignment="Center" />
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="BoardsRowTemplate">
             <Border BorderBrush="{StaticResource SubtleDividerBrush}" BorderThickness="0,0,0,1"
-                    Background="Transparent" Padding="0,8,0,10">
-                <Grid MaxWidth="880" HorizontalAlignment="Left" MinHeight="44">
+                    Background="Transparent" Padding="{Binding SubBoardPadding}">
+                <Grid MaxWidth="880" HorizontalAlignment="Left" MinHeight="48" Margin="0,9,0,11">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DisplayName}" Style="{StaticResource PrimaryItemTextStyle}" />
-                        <TextBlock Text="{Binding PreviewStats}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
+                    <Rectangle Width="2" Fill="#2BFFFFFF" Visibility="{Binding SubBoardLineVisibility}"
+                               Margin="0,2,12,2" />
+                    <helpers:MetroIconBox Grid.Column="1" Width="{Binding IconBoxSize}" Height="{Binding IconBoxSize}"
+                                          IconUrl="{Binding IconUrl}"
+                                          FallbackText="{Binding Initial}"
+                                          FallbackBrush="{Binding FallbackBrush}"
+                                          LightBacking="{Binding IconNeedsLightBacking}"
+                                          IconPadding="3" FallbackFontSize="{Binding IconFallbackFontSize}"
+                                          VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource PrimaryItemTextStyle}" />
+                        <TextBlock Text="{Binding Description}" Visibility="{Binding DescriptionVisibility}"
+                                   FontSize="12.5" Foreground="#99FFFFFF" TextTrimming="CharacterEllipsis"
+                                   MaxLines="1" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Stats}" FontSize="12.5" Foreground="#73FFFFFF" Margin="0,2,0,0" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding TodayText}" Visibility="{Binding TodayVisibility}"
-                               VerticalAlignment="Center" Margin="16,0,0,0" FontSize="14"
-                               Foreground="{ThemeResource AccentLinkBrush}" />
+                    <StackPanel Grid.Column="3" Visibility="{Binding TodayVisibility}"
+                                VerticalAlignment="Center" Margin="16,0,0,0">
+                        <TextBlock Text="{Binding TodayNumberText}" FontSize="20" FontWeight="Light"
+                                   Foreground="{ThemeResource AccentLinkBrush}" HorizontalAlignment="Right" />
+                        <TextBlock Text="今日" FontSize="10.5" Foreground="#80FFFFFF" HorizontalAlignment="Right" />
+                    </StackPanel>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -69,10 +88,18 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
-                <TextBlock x:Name="HostText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
-            </StackPanel>
+            <Grid Grid.Column="1" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <helpers:MetroIconBox x:Name="SiteIconBox" Width="38" Height="38" LightBacking="True"
+                                      IconPadding="2" FallbackFontSize="18" VerticalAlignment="Center" Margin="0,2,12,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                    <TextBlock x:Name="HostText" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
+                </StackPanel>
+            </Grid>
             <StackPanel x:Name="HeaderActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
                 <ProgressRing x:Name="Busy" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" />
                 <StackPanel x:Name="LoginHeaderButton" Margin="0,0,14,0" HorizontalAlignment="Center">
@@ -99,7 +126,10 @@
             </StackPanel>
         </Grid>
 
-        <Rectangle Grid.Row="1" Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" />
+        <Grid Grid.Row="1">
+            <Rectangle Height="1" Fill="#1FFFFFFF" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+            <Rectangle x:Name="SiteAccentBar" Width="56" Height="2" HorizontalAlignment="Left" Fill="{ThemeResource AccentBrush}" />
+        </Grid>
 
         <Grid x:Name="ContentRoot" Grid.Row="2">
             <Grid.Transitions>

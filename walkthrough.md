@@ -85,3 +85,43 @@
 1. Debug（`DiscuzAssistant.sln` 全解决方案：Windows / WindowsPhone / Forum.ProtocolChecks）0 错误、0 警告；`tools/build.ps1` Release 签名打包成功（`dist/DiscuzAssistant.Windows_1.4.0.0_AnyCPU.appx`、`dist/DiscuzAssistant.WindowsPhone_1.4.0.0_AnyCPU.appx`）。
 2. `tools/test-protocols.ps1` 全部 3 项协议与隔离检查通过（`PASS`）。
 3. 桌面 Release 包重新解包至 `build/checked-win` 并以开发注册启动（`DiscuzAssistantMetro v1.4.0.0`，PID 38960 `Responding=True`，`CrashEvents=0`）。因隔离桌面环境限制，开始屏幕磁贴交互、Share UI 与手机真机视觉效果待您在桌面及 WP8.1 真机窗口直接体验核验。
+
+## 2026-12-14 · 修复 WP 8.1 网络解析故障与原生 Hub / Pivot 垂直循环分栏（1.4.1.0）
+
+- **WP 8.1 网络权限与 DNS 解析修复**：核查 VS2015 官方 WP 8.1 清单模板与设计器能力表后确认，WP 8.1 平台网络权限定名为 `internetClientServer`（映射 `ID_CAP_NETWORKING`），原清单声明桌面端使用的 `internetClient` 导致手机端 AppContainer 内核拦截 DNS 请求并报 `0x80072EE7`（`The server name or address could not be resolved`）。已在 `src/DiscuzAssistant.WindowsPhone/Package.appxmanifest` 改为 `internetClientServer` + `privateNetworkClientServer`。
+- **HTTP 通道加固与旧系统证书兼容**：新增 `Helpers/HttpFactory.cs`，统一 `DiscuzApi` 与 `DiscourseApi` 的代理/直连通道创建与 `User-Agent` 注入；双向安全回退并在回退同样失败时保留原始异常与十六进制错误码中文诊断提示；在 `ReadingPrefs`、`AboutPage` 与 `PreferencesFlyout` 中增加默认关闭的「兼容旧系统 HTTPS 证书」开关，策略变更后热重建客户端。
+- **WP 8.1 原生 `<Hub>` 垂直循环分栏首页**：将 `MainPagePhone` 从单列 `Pivot` 重构为 WP 8.1 原生 `<Hub>`（Panorama），不写死分栏宽度以原生保留右侧约 12% 相邻列露边与水平无限循环视差，同时各列内部独立垂直滚动；每站分栏加入最活跃板块 Hero 磁贴与 `SecondaryBoardTiles`，点击大栏标题或「全部板块 ›」直达 `BoardsPage`。
+- **WP 8.1 原生 `<Pivot>` 主题中心**：新增 `Pages/LibraryPagePhone.xaml(.cs)` 取代桌面排印 Tab 版 `LibraryPage`（桌面端继续使用 `LibraryPage`），提供原生可左右循环滑动、右侧露出相邻标题的 3 栏 `Pivot`（`最新主题` / `全站搜索` / `我的收藏`），完整支持站点筛选、搜索历史、取消收藏与 `StatusBar` 加载进度。
+
+### 本机验证
+
+1. Debug（`DiscuzAssistant.sln`：`Windows` / `WindowsPhone` / `Forum.ProtocolChecks`）`0` 错误、`0` 警告；`tools/build.ps1` 已生成并签名 `dist/DiscuzAssistant.Windows_1.4.1.0_AnyCPU.appx`（232,088 B）与 `dist/DiscuzAssistant.WindowsPhone_1.4.1.0_AnyCPU.appx`（244,854 B）。
+2. 使用 `makeappx.exe` 解包核验手机端 `1.4.1.0` APPX：`AppxManifest.xml` 已包含 `Version="1.4.1.0"` 与 `internetClientServer`，`Pages/MainPagePhone.xbf` 与 `Pages/LibraryPagePhone.xbf` 均已打入。
+3. `tools/test-protocols.ps1` 全部 `3` 项协议与隔离检查通过（`PASS`）；桌面端 `1.4.1.0` 解包注册至 `build/checked-win` 并启动成功（`PID=27524`，`Responding=True`，`CrashEvents=0`）。手机真机网络连通性与 Hub/Pivot 滑动手感待您在手机上部署验证。
+
+## 2026-12-16 · Metro UI 精致化打磨（1.4.1.0）
+
+- **控件微交互与双端适配密度**：在 `Styles/Theme.xaml` 补充 `SectionLabelTextStyle`，细化正文/副文透明度与行高，重写 `AppPrimaryButtonStyle`（修复悬停变灰）、`MetroTileButtonStyle`（悬停 `2px` 亮边框）与 `MetroTextCommandStyle`（轻透悬停底纹，消除系统厚灰块），统一融入 `PointerDownThemeAnimation` / `PointerUpThemeAnimation`；在 `ThemePhone.xaml` 补充 `AccentLightBrush` 并将手机 `MetroCircleButtonStyle` 收敛至 `34×34`（`1.5px` 白圈）。`Banner.cs` 新增左侧状态徽标色带与底边界；`MetroTopNav.cs` 接入磁贴按压动效与当前页 `3px` 纯白底部指示条。
+- **信息层级与 Metro 数据数字列**：`MainPage` / `MainPagePhone` 增加 `6×6` 已登录状态色块，语义缩放总览磁贴增加低透明度首字水印；`BoardsPage` 分组改用 `4×16` 强调色竖条、子板块结构缩进线、可选单行简介与右侧 `+N 今日` 大数字列；`ThreadsPage`、`LibraryPage` 与 `LibraryPagePhone` 升级为左题图信息 + 右侧大号细体回复数与热度色阶。
+- **页头站点身份标尺、阅读楼层与正文精修**：`BoardsPage`、`ThreadsPage` 与 `ThreadPage` 页头分隔线左端叠加 `56×2` 站点主题色标尺；`ThreadPage` 命令圆钮放入可横向滚动的 `HeaderActionsScroll` 避免 WP 窄屏拥挤，楼层改为主楼 `2px` 强调色底分割 + 垂直双行作者/时间 + 独立大号细体楼层号；`PostBody.cs` 为代码块增加 `1px` 细框与 `3px` 左侧强调条、大图增加 `1px` 边界与顶部 `2px` 加载进度条。
+- **设置实时预览与表单引导**：`AboutPage` 与 `PreferencesFlyout` 新增字号/行距实时排印预览卡片；`LoginPage` 升级 `64×64` 身份卡与 Discourse 1/2/3 步骤编号块；`AddForumPage` 与 `ManageForumsPage` 统一引导分层与 `36×36` 行内操作命中区。
+
+### 本机验证
+
+1. Debug（`DiscuzAssistant.sln`：`Windows` / `WindowsPhone` / `Forum.ProtocolChecks`）`0` 错误、`0` 警告；`tools/build.ps1` 重新生成并签名 `dist/DiscuzAssistant.Windows_1.4.1.0_AnyCPU.appx`（236,365 B）与 `dist/DiscuzAssistant.WindowsPhone_1.4.1.0_AnyCPU.appx`（250,521 B）。
+2. `tools/test-protocols.ps1` 全部 `3` 项协议与隔离检查通过（`PASS`）；桌面端已部署至 `build/checked-win` 并启动运行（`PID=25800`，`Responding=True`，`CrashEvents=0`）。交互桌面与 WP 8.1 真机视觉质感待您直接上机检视。
+
+## 2026-12-16 · 适配论坛自身图标与版块 / 子版块图标（1.4.2.0）
+
+- **本地图标缓存与 ICO→PNG 转码（`Helpers/IconCache.cs`）**：限制并发 4 路下载，校验证书与代理/直连回退，按 PNG / JPEG / GIF / BMP / ICO 文件魔数识别；对 `.ico` 优先提取内嵌 PNG 帧，否则通过 WinRT `BitmapDecoder`/`BitmapEncoder` 转码为 PNG 并写入 `LocalFolder\icons\` 磁盘索引，内存同步命中零闪烁，失败写入 10 分钟负缓存，过滤不支持的 `.svg`/`.webp`。
+- **论坛自身官方图标自动发现（`Helpers/SiteIconResolver.cs` + `ForumSite.IconUrl` + `ForumStore`）**：非阻塞探测 Discourse `manifest.webmanifest` / 首页 `<link rel="apple-touch-icon" | "icon">` / `favicon.ico` 及 Discuz 首页 `<link>` / `favicon.ico`，发现并本地缓存成功后持久化至 `forums.json`，冷启动直接展示并在发现新图标时实时通知刷新 UI。
+- **双引擎版块与子版块图标提取及子版块列表**：
+  - `DiscuzApi` 解析 `forumindex`（含嵌套 `forumlist`/`sublist`）与 `forumdisplay`（`Variables.forum.icon` 与 `Variables.sublist`），规范化 `..` 跳转路径、`<img src=...>` HTML 片段、`common/common_N_icon.ext` 与裸相对路径；同步升级板块缓存键至 `boards_v2_<key>.json` 以促使已缓存站点升级后立即刷新图标。
+  - `DiscourseApi` 提取分类与子分类的 `uploaded_logo_dark`（`IconIsDarkReady = true`）、`uploaded_logo` 与品牌十六进制色值 `color`，并在 `GetThreadsAsync` 携带当前板块图标与所属子分类列表。
+- **暗色主题对比度保护与全端 UI 集成（`Helpers/MetroIconBox.cs`）**：新增锐利直角 `MetroIconBox` 控件，仅在 `ImageOpened` 解码成功后隐藏底色块并显示 `LightBacking` 浅灰底托（`#FFF0F0F0`）或暗色底托（`#FF242424`，用于 `uploaded_logo_dark`），加载中与失败时无缝回退首字彩块，避免透明黑线稿 Logo 隐身或产生空白白块。已集成至桌面与手机首页站点行、桌面 Hub 分区头与 SemanticZoom 磁贴、Hero / `BoardPreview` 板块预览、`BoardsPage`（页头与板块/子板块树）、`ThreadsPage`（页头与新增顶部「子板块」Metro 列表）、`ManageForumsPage`（清缓存同步清空图标）与 `LoginPage`。
+
+### 本机验证
+
+1. Debug 全解决方案编译（`DiscuzAssistant.sln`，带 `/p:AppxPackageSigningEnabled=false /p:AppxBundle=Never`）`0` 错误、`0` 警告；`tools/build.ps1` 生成并签名 `dist/DiscuzAssistant.Windows_1.4.2.0_AnyCPU.appx`（255,342 B）与 `dist/DiscuzAssistant.WindowsPhone_1.4.2.0_AnyCPU.appx`（269,488 B）。
+2. `tools/test-protocols.ps1` 全部 `4` 项真 WinRT 检查通过（`PASS`），涵盖新增的 `CheckIconsAsync`（Discuz/Discourse 版块与子版块图标提取、HTML 站点图标候选排序与 SVG 过滤、`SiteCache` 往返序列化、ICO→PNG 内存转码）。
+3. 桌面 `1.4.2.0` 包解包至 `build/checked-win` 并注册启动成功（`DiscuzAssistantMetro_1.4.2.0_neutral__9szdjfnt2pbwm`，`PID=9640`，`Responding=True`，`CrashEvents=0`）。桌面与 WP 8.1 真机上的实际站点图标视觉对比效果待您直接运行检视。

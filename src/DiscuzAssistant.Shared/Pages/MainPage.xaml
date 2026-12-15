@@ -5,12 +5,9 @@
       NavigationCacheMode="Enabled"
       Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <Page.Resources>
-        <Style x:Key="NavigationTile" TargetType="Button">
+        <Style x:Key="NavigationTile" TargetType="Button" BasedOn="{StaticResource MetroTileButtonStyle}">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="16,14" />
-            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Height" Value="124" />
         </Style>
 
@@ -30,10 +27,12 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Height="48" Width="48" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                <helpers:MetroIconBox Width="48" Height="48"
+                                      IconUrl="{Binding SiteIconUrl}"
+                                      FallbackText="{Binding Initial}"
+                                      FallbackBrush="{Binding ColorBrush}"
+                                      LightBacking="True" IconPadding="2" FallbackFontSize="22"
+                                      VerticalAlignment="Center" Margin="0,0,14,0" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
                     <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
                     <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
@@ -42,6 +41,8 @@
                         Tag="{Binding Host}" Click="OnSiteLoginClick" Foreground="#CCFFFFFF"
                         AutomationProperties.Name="{Binding AccountActionLabel}">
                     <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="6" Height="6" Fill="#1E7145" VerticalAlignment="Center"
+                                   Margin="0,0,7,0" Visibility="{Binding LoggedInDotVisibility}" />
                         <TextBlock Text="{Binding AccountActionLabel}" FontSize="14" VerticalAlignment="Center"
                                    MaxWidth="88" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text=" ›" FontSize="15" VerticalAlignment="Center" Foreground="#88FFFFFF" />
@@ -100,7 +101,15 @@
         </DataTemplate>
 
         <DataTemplate x:Key="HubSectionHeaderTemplate">
-            <TextBlock Text="{Binding Title}" />
+            <StackPanel Orientation="Horizontal">
+                <helpers:MetroIconBox Width="26" Height="26" Visibility="{Binding IconVisibility}"
+                                      IconUrl="{Binding IconUrl}"
+                                      FallbackText="{Binding Initial}"
+                                      FallbackBrush="{Binding ColorBrush}"
+                                      LightBacking="True" IconPadding="2" FallbackFontSize="13"
+                                      VerticalAlignment="Center" Margin="0,2,10,0" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="HubZoomOutTileTemplate">
@@ -110,9 +119,24 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Rectangle Fill="{Binding ColorBrush}" />
-                <StackPanel Grid.Column="1" Margin="16,14" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="Light" Foreground="White"
-                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                <TextBlock Grid.Column="1" Text="{Binding Watermark}" FontSize="56" FontWeight="Light"
+                           Foreground="White" Opacity="0.08" IsHitTestVisible="False"
+                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,-8" />
+                <StackPanel Grid.Column="1" Margin="14,14" VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <helpers:MetroIconBox Width="28" Height="28" Visibility="{Binding IconVisibility}"
+                                              IconUrl="{Binding IconUrl}"
+                                              FallbackText="{Binding Initial}"
+                                              FallbackBrush="{Binding ColorBrush}"
+                                              LightBacking="True" IconPadding="2" FallbackFontSize="14"
+                                              VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="21" FontWeight="Light" Foreground="White"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" VerticalAlignment="Center" />
+                    </Grid>
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SecondaryItemTextStyle}"
                                Margin="0,6,0,0" TextTrimming="CharacterEllipsis" MaxLines="1" />
                 </StackPanel>
@@ -144,10 +168,12 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Height="48" Width="48" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,14,0">
-                                            <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Light" Foreground="White"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
+                                        <helpers:MetroIconBox Width="48" Height="48"
+                                                              IconUrl="{Binding SiteIconUrl}"
+                                                              FallbackText="{Binding Initial}"
+                                                              FallbackBrush="{Binding ColorBrush}"
+                                                              LightBacking="True" IconPadding="2" FallbackFontSize="22"
+                                                              VerticalAlignment="Center" Margin="0,0,14,0" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding SiteName}" Style="{StaticResource SubHeaderTextStyle}" />
                                             <TextBlock Text="{Binding AccountSummary}" Style="{StaticResource SecondaryItemTextStyle}" Margin="0,2,0,0" />
@@ -158,6 +184,8 @@
                                         Tag="{Binding Host}" Click="OnSiteLoginClick" Foreground="#CCFFFFFF"
                                         AutomationProperties.Name="{Binding AccountActionLabel}">
                                     <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="6" Height="6" Fill="#1E7145" VerticalAlignment="Center"
+                                                   Margin="0,0,7,0" Visibility="{Binding LoggedInDotVisibility}" />
                                         <TextBlock Text="{Binding AccountActionLabel}" FontSize="14" VerticalAlignment="Center"
                                                    MaxWidth="88" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text=" ›" FontSize="15" VerticalAlignment="Center" Foreground="#88FFFFFF" />
@@ -172,19 +200,25 @@
         </DataTemplate>
 
         <DataTemplate x:Key="SiteHeroTemplate">
-            <Button Background="{ThemeResource NeutralTileBrush}" BorderThickness="0" Padding="0" Height="96"
+            <Button Background="{ThemeResource NeutralTileBrush}" Style="{StaticResource MetroTileButtonStyle}" Height="96"
                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                     Margin="0,2,0,12" Visibility="{Binding HeroBoardVisibility}"
                     Tag="{Binding}" Click="OnHeroBoardClick">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Rectangle Fill="{Binding ColorBrush}" />
-                    <StackPanel Grid.Column="1" Margin="14,12,8,12" VerticalAlignment="Center">
+                    <helpers:MetroIconBox Grid.Column="1" Width="42" Height="42" Margin="12,0,0,0" VerticalAlignment="Center"
+                                          IconUrl="{Binding HeroBoard.IconUrl}"
+                                          FallbackText="{Binding HeroBoard.Initial}"
+                                          FallbackBrush="{Binding HeroBoard.FallbackBrush}"
+                                          LightBacking="{Binding HeroBoard.IconNeedsLightBacking}"
+                                          IconPadding="3" FallbackFontSize="18" />
+                    <StackPanel Grid.Column="2" Margin="12,12,8,12" VerticalAlignment="Center">
                         <TextBlock Text="{Binding HeroBoard.DisplayName}" FontSize="20" FontWeight="SemiLight"
                                    Foreground="{ThemeResource ApplicationHeaderForegroundThemeBrush}"
                                    TextTrimming="CharacterEllipsis" MaxLines="1" />
@@ -192,7 +226,7 @@
                                    Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
                                    Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,12,16,12">
+                    <StackPanel Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,12,16,12">
                         <TextBlock Text="{Binding HeroStatValue}" FontSize="28" FontWeight="Light"
                                    Foreground="{ThemeResource AccentLinkBrush}" HorizontalAlignment="Right" />
                         <TextBlock Text="{Binding HeroStatLabel}" FontSize="12"

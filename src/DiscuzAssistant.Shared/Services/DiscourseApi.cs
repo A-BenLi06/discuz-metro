@@ -17,9 +17,18 @@ namespace DiscuzAssistant.Services
     public sealed class DiscourseApi : IForumProvider
     {
         private readonly Uri _root;
-        private readonly HttpClient _http;
+        private readonly bool _customTransport;
+        private int _certVersion;
+        private HttpBaseProtocolFilter _filter;
+        private HttpClient _http;
+        private HttpBaseProtocolFilter _directFilter;
+        private HttpClient _direct;
+        private bool _preferDirect;
+        private HttpClient Client { get { return _preferDirect && _direct != null ? _direct : _http; } }
         private readonly string _resource;
         private readonly Dictionary<string, string> _categories = new Dictionary<string, string>();
+        private readonly Dictionary<string, Board> _boardMeta = new Dictionary<string, Board>();
+        private readonly Dictionary<string, List<Board>> _subBoards = new Dictionary<string, List<Board>>();
         private string _key;
         public string MemberUid { get; private set; }
         public string MemberName { get; private set; }
@@ -30,13 +39,15 @@ namespace DiscuzAssistant.Services
         {
             _root = new Uri(baseUrl.TrimEnd('/') + "/");
             _resource = "Discourse/" + ForumStore.KeyFor(baseUrl);
-            if (transport == null)
+            if (transport != null)
             {
-                var filter = new HttpBaseProtocolFilter { AllowAutoRedirect = false };
-                filter.CacheControl.ReadBehavior = HttpCacheReadBehavior.MostRecent;
-                transport = filter;
+                _customTransport = true;
+                _http = HttpFactory.CreateClient(transport);
             }
-            _http = new HttpClient(transport);
+            else
+            {
+                RebuildClients();
+            }
             try
             {
                 var credential = new PasswordVault().FindAllByResource(_resource).First();
@@ -47,10 +58,80 @@ namespace DiscuzAssistant.Services
             catch (Exception ex) when ((uint)ex.HResult == 0x80070490) { }
         }
 
+        private void RebuildClients()
+        {
+            _certVersion = ReadingPrefs.CertPolicyVersion;
+            _filter = HttpFactory.CreateFilter(true, false);
+            _http = HttpFactory.CreateClient(_filter);
+            _directFilter = null;
+            _direct = null;
+        }
+
+        private void EnsureClientsUpToDate()
+        {
+            if (_customTransport || _certVersion == ReadingPrefs.CertPolicyVersion)
+            {
+                return;
+            }
+            try
+            {
+                if (_direct != null) _direct.Dispose();
+                if (_directFilter != null) _directFilter.Dispose();
+                if (_http != null) _http.Dispose();
+                if (_filter != null) _filter.Dispose();
+            }
+            catch
+            {
+            }
+            RebuildClients();
+        }
+
+        private HttpClient GetAlternateClient(bool wasDirect)
+        {
+            if (wasDirect)
+            {
+                return _http;
+            }
+            if (_direct == null)
+            {
+                _directFilter = HttpFactory.CreateFilter(false, false);
+                _direct = HttpFactory.CreateClient(_directFilter);
+            }
+            return _direct;
+        }
+
         private async Task<JsonObject> RequestAsync(string path, Dictionary<string,string> form = null, string loginKey = null)
         {
+            EnsureClientsUpToDate();
             var uri = new Uri(_root, path);
             if (!_root.IsBaseOf(uri)) throw new InvalidOperationException(Strings.Get("InvalidResponse"));
+            bool usedDirect = _preferDirect && _direct != null;
+            try
+            {
+                return await RequestOnceAsync(Client, uri, form, loginKey);
+            }
+            catch (Exception ex)
+            {
+                if (form == null && !_customTransport && !(ex is InvalidOperationException))
+                {
+                    try
+                    {
+                        var alt = GetAlternateClient(usedDirect);
+                        var res = await RequestOnceAsync(alt, uri, null, loginKey);
+                        _preferDirect = !usedDirect;
+                        return res;
+                    }
+                    catch
+                    {
+                        throw HttpFactory.WrapNetworkError(ex, uri);
+                    }
+                }
+                throw HttpFactory.WrapNetworkError(ex, uri);
+            }
+        }
+
+        private async Task<JsonObject> RequestOnceAsync(HttpClient client, Uri uri, Dictionary<string, string> form, string loginKey)
+        {
             using (var request = new HttpRequestMessage(form == null ? HttpMethod.Get : HttpMethod.Post, uri))
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
             {
@@ -62,7 +143,7 @@ namespace DiscuzAssistant.Services
                 }
                 request.Headers.Accept.TryParseAdd("application/json");
                 if (form != null) request.Content = new HttpFormUrlEncodedContent(form);
-                using (var response = await _http.SendRequestAsync(request).AsTask(timeout.Token))
+                using (var response = await client.SendRequestAsync(request).AsTask(timeout.Token))
                 {
                     var raw = await response.Content.ReadAsStringAsync().AsTask(timeout.Token);
                     JsonObject root;
@@ -85,15 +166,63 @@ namespace DiscuzAssistant.Services
             var root = await RequestAsync("categories.json?include_subcategories=true");
             var categories = root.Obj("category_list").Arr("categories");
             if (categories == null) throw new InvalidOperationException(Strings.Get("InvalidResponse"));
+            _categories.Clear();
+            _boardMeta.Clear();
+            _subBoards.Clear();
             var boards = new List<Board>();
             var seen = new HashSet<string>();
             foreach (var item in categories.Items())
             {
                 AddBoard(item, boards, seen, null);
-                var parentName = item.Str("name");
+                var parentName = WebUtility.HtmlDecode(item.Str("name"));
                 foreach (var child in item.Arr("subcategory_list").Items()) AddBoard(child, boards, seen, parentName);
             }
             return boards;
+        }
+
+        private string ResolveMediaUrl(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+            var trimmed = WebUtility.HtmlDecode(raw).Trim();
+            if (trimmed.StartsWith("//"))
+            {
+                trimmed = _root.Scheme + ":" + trimmed;
+            }
+            Uri uri;
+            if (!Uri.TryCreate(_root, trimmed, out uri))
+            {
+                return null;
+            }
+            if ((uri.Scheme != "http" && uri.Scheme != "https") || IconCache.IsUnsupportedExtension(uri.AbsolutePath))
+            {
+                return null;
+            }
+            return uri.AbsoluteUri;
+        }
+
+        private static string NormalizeHexColor(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+            var hex = raw.Trim().TrimStart('#');
+            if (hex.Length != 6)
+            {
+                return null;
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                char c = hex[i];
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+                {
+                    return null;
+                }
+            }
+            return "#" + hex.ToUpperInvariant();
         }
 
         private void AddBoard(JsonObject item, List<Board> boards, HashSet<string> seen, string categoryName)
@@ -101,9 +230,36 @@ namespace DiscuzAssistant.Services
             var id = item.Str("id");
             if (id.Length == 0 || !seen.Add(id)) return;
             _categories[id] = Uri.EscapeDataString(item.Str("slug")) + "/" + Uri.EscapeDataString(id);
-            boards.Add(new Board { Fid = id, ParentFid = item.Str("parent_category_id"), CategoryName = categoryName,
-                Name = item.Str("name"), Type = "forum", Threads = item.Int("topic_count"), Posts = item.Int("post_count"),
-                Depth = item.Str("parent_category_id").Length == 0 ? 0 : 1, Description = item.Str("description_text") });
+            var parentId = item.Str("parent_category_id");
+            var darkUrl = ResolveMediaUrl(item.Obj("uploaded_logo_dark").Str("url"));
+            var lightUrl = ResolveMediaUrl(item.Obj("uploaded_logo").Str("url"));
+            var board = new Board
+            {
+                Fid = id,
+                ParentFid = parentId,
+                CategoryName = categoryName,
+                Name = WebUtility.HtmlDecode(item.Str("name")),
+                Type = "forum",
+                Threads = item.Int("topic_count"),
+                Posts = item.Int("post_count"),
+                Depth = parentId.Length == 0 ? 0 : 1,
+                Description = WebUtility.HtmlDecode(item.Str("description_text")),
+                IconUrl = darkUrl ?? lightUrl,
+                IconIsDarkReady = !string.IsNullOrEmpty(darkUrl),
+                ColorHex = NormalizeHexColor(item.Str("color"))
+            };
+            boards.Add(board);
+            _boardMeta[id] = board;
+            if (parentId.Length > 0)
+            {
+                List<Board> list;
+                if (!_subBoards.TryGetValue(parentId, out list))
+                {
+                    list = new List<Board>();
+                    _subBoards[parentId] = list;
+                }
+                list.Add(board);
+            }
         }
 
         private static DateTime Date(string value)
@@ -133,8 +289,26 @@ namespace DiscuzAssistant.Services
             if (!_categories.ContainsKey(fid)) await GetForumIndexAsync();
             var root = await RequestAsync("c/" + _categories[fid] + "/l/latest.json?page=" + (page - 1).ToString(CultureInfo.InvariantCulture));
             var list = root.Obj("topic_list");
-            return new BoardThreads { Threads = Topics(list.Arr("topics"), root), PerPage = list.Int("per_page"),
-                IsLastPage = string.IsNullOrEmpty(list.Str("more_topics_url")) };
+            var result = new BoardThreads
+            {
+                Threads = Topics(list.Arr("topics"), root),
+                PerPage = list.Int("per_page"),
+                IsLastPage = string.IsNullOrEmpty(list.Str("more_topics_url"))
+            };
+            Board meta;
+            if (_boardMeta.TryGetValue(fid, out meta))
+            {
+                result.ForumName = meta.Name;
+                result.ForumIconUrl = meta.IconUrl;
+                result.ForumIconIsDarkReady = meta.IconIsDarkReady;
+                result.ForumColorHex = meta.ColorHex;
+            }
+            List<Board> subs;
+            if (_subBoards.TryGetValue(fid, out subs) && subs.Count > 0)
+            {
+                result.SubBoards.AddRange(subs);
+            }
+            return result;
         }
 
         public async Task<List<ThreadItem>> GetLatestAsync()
@@ -225,6 +399,18 @@ namespace DiscuzAssistant.Services
             return CreatePostAsync(new Dictionary<string,string> { { "category", fid }, { "title", subject }, { "raw", message } });
         }
 
-        public void Dispose() { _http.Dispose(); }
+        public void Dispose()
+        {
+            try
+            {
+                if (_direct != null) _direct.Dispose();
+                if (_directFilter != null) _directFilter.Dispose();
+                if (_http != null) _http.Dispose();
+                if (_filter != null) _filter.Dispose();
+            }
+            catch
+            {
+            }
+        }
     }
 }

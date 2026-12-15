@@ -12,8 +12,11 @@ namespace DiscuzAssistant.Helpers
         private const string LineSpacingKey = "PrefLineSpacingMode";
         private const string NoImageKey = "PrefNoImageMode";
         private const string LiveTileKey = "PrefLiveTileEnabled";
+        private const string LegacyCertKey = "PrefAllowLegacyCert";
 
         public static event EventHandler Changed;
+
+        public static int CertPolicyVersion { get; private set; }
 
         public static double BodyFontSize
         {
@@ -103,6 +106,22 @@ namespace DiscuzAssistant.Helpers
                 {
                     LiveTiles.Clear();
                 }
+                RaiseChanged();
+            }
+        }
+
+        public static bool AllowLegacyCertFallback
+        {
+            get
+            {
+                var raw = ReadValue(LegacyCertKey);
+                return raw is bool && (bool)raw;
+            }
+            set
+            {
+                if (AllowLegacyCertFallback == value) return;
+                WriteValue(LegacyCertKey, value);
+                CertPolicyVersion++;
                 RaiseChanged();
             }
         }

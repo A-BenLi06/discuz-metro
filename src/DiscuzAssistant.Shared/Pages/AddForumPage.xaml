@@ -20,6 +20,7 @@
             <Button x:Uid="PageBack" Style="{StaticResource NavigationBackButtonStyle}" Click="OnBack" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="添加论坛" Style="{StaticResource SecondaryPageTitleTextStyle}" />
+                <TextBlock Text="支持 Discuz! X 手机接口与 Discourse JSON API" Style="{StaticResource SecondaryItemTextStyle}" Margin="2,2,0,0" />
             </StackPanel>
         </Grid>
 
@@ -37,10 +38,13 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,14,0,40">
                     <TextBlock x:Uid="AddHint"
-                               Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                               Style="{StaticResource SecondaryItemTextStyle}" TextWrapping="Wrap" Margin="0,0,0,18" />
 
+                    <TextBlock Text="快速预设" Style="{StaticResource SectionLabelTextStyle}" Margin="0,0,0,6" />
                     <ComboBox x:Name="SuggestionList" x:Uid="ForumPresets" DisplayMemberPath="Name"
                               Style="{StaticResource AppComboStyle}" SelectionChanged="OnSuggestion" />
+
+                    <TextBlock Text="站点信息" Style="{StaticResource SectionLabelTextStyle}" Margin="0,4,0,6" />
                     <ComboBox x:Name="EngineBox" x:Uid="EngineBox" SelectedIndex="0"
                               Style="{StaticResource AppComboStyle}">
                         <ComboBoxItem Content="Discuz! X" />
